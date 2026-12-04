@@ -1,7 +1,7 @@
 package com.byeolnight.service.auth;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
@@ -51,7 +51,7 @@ public class AccountRecoveryTicketService {
 
         try {
             return objectMapper.readValue(serialized, RecoveryIdentity.class);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalArgumentException("복구 티켓이 올바르지 않습니다.", e);
         }
     }
@@ -61,7 +61,7 @@ public class AccountRecoveryTicketService {
         try {
             redisTemplate.opsForValue().set(key(ticket), objectMapper.writeValueAsString(identity), TICKET_TTL);
             return ticket;
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("계정 복구 티켓을 저장할 수 없습니다.", e);
         }
     }

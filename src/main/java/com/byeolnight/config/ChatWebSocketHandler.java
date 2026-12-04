@@ -4,7 +4,7 @@ import com.byeolnight.dto.chat.ChatMessageDto;
 import com.byeolnight.entity.user.User;
 import com.byeolnight.service.chat.AdminChatService;
 import com.byeolnight.service.chat.ChatService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
@@ -15,7 +15,7 @@ import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 import org.springframework.util.StringUtils;
 
-import java.io.IOException;
+import tools.jackson.core.JacksonException;
 import java.util.Map;
 
 @Slf4j
@@ -103,7 +103,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
     private void sendToUser(String nickname, Object message) {
         try {
             sessionRegistry.sendToUser(nickname, new TextMessage(objectMapper.writeValueAsString(message)));
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             log.error("사용자 메시지 직렬화 실패", e);
         }
     }

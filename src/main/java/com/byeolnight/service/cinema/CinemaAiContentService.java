@@ -7,8 +7,8 @@ import com.byeolnight.dto.external.openai.OpenAiChatResponse;
 import com.byeolnight.dto.external.openai.OpenAiMessage;
 import com.byeolnight.dto.external.youtube.YouTubeSnippet;
 import com.byeolnight.dto.external.youtube.YouTubeVideoDetailItem;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -89,7 +89,7 @@ public class CinemaAiContentService {
         } catch (Exception exception) {
             log.warn("별빛시네마 AI 소개 생성 실패: videoId={}, type={}",
                     video.getId(), exception.getClass().getSimpleName());
-            if (exception instanceof JsonProcessingException) {
+            if (exception instanceof JacksonException) {
                 return GenerationResult.invalidContent();
             }
             return GenerationResult.terminal(CinemaCollectionResultDto.Status.OPENAI_API_FAILED,

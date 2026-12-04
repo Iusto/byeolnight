@@ -11,7 +11,7 @@ import com.byeolnight.entity.user.User;
 import com.byeolnight.infrastructure.config.CinemaCollectionProperties;
 import com.byeolnight.repository.CinemaRepository;
 import com.byeolnight.repository.post.PostRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
