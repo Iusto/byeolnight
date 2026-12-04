@@ -5,7 +5,7 @@ import com.byeolnight.dto.ai.NewsApiResponseDto;
 import com.byeolnight.dto.external.openai.OpenAiChatRequest;
 import com.byeolnight.dto.external.openai.OpenAiChatResponse;
 import com.byeolnight.dto.external.openai.OpenAiMessage;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;

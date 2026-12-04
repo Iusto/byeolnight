@@ -236,7 +236,7 @@ public class SuggestionService {
             Pageable pageable,
             boolean publicOnly
     ) {
-        Specification<Suggestion> spec = Specification.where(null);
+        Specification<Suggestion> spec = Specification.unrestricted();
         if (publicOnly) spec = spec.and((root, q, cb) -> cb.isTrue(root.get("isPublic")));
         if (category != null) spec = spec.and((root, q, cb) -> cb.equal(root.get("category"), category));
         if (status != null) spec = spec.and((root, q, cb) -> cb.equal(root.get("status"), status));

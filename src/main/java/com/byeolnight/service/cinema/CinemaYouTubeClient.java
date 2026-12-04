@@ -85,7 +85,7 @@ public class CinemaYouTubeClient {
         }
 
         String detailIds = videoIds.stream().limit(50).collect(Collectors.joining(","));
-        URI detailsUri = UriComponentsBuilder.fromHttpUrl(VIDEOS_URL)
+        URI detailsUri = UriComponentsBuilder.fromUriString(VIDEOS_URL)
                 .queryParam("part", "snippet,statistics,contentDetails,status")
                 .queryParam("id", detailIds)
                 .queryParam("key", googleApiKey)
@@ -131,7 +131,7 @@ public class CinemaYouTubeClient {
         String publishedAfter = OffsetDateTime.now(ZoneOffset.UTC)
                 .minusYears(cinemaConfig.getYoutube().getPublishedAfterYears())
                 .format(DateTimeFormatter.ISO_INSTANT);
-        return UriComponentsBuilder.fromHttpUrl(SEARCH_URL)
+        return UriComponentsBuilder.fromUriString(SEARCH_URL)
                 .queryParam("part", "snippet")
                 .queryParam("q", query)
                 .queryParam("type", "video")

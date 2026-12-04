@@ -99,7 +99,7 @@ public class NewsDataClient {
 
     private NewsApiResponseDto fetchNewsByLanguage(String language, String query, int size) {
         try {
-            String url = UriComponentsBuilder.fromHttpUrl(NEWS_API_URL)
+            String url = UriComponentsBuilder.fromUriString(NEWS_API_URL)
                     .queryParam("apikey", currentApiKey())
                     .queryParam("language", language)
                     .queryParam("q", query)

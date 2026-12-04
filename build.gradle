@@ -1,7 +1,7 @@
 plugins {
     id 'java'
-    id 'org.springframework.boot' version '3.2.4'
-    id 'io.spring.dependency-management' version '1.1.4'
+    id 'org.springframework.boot' version '4.0.10'
+    id 'io.spring.dependency-management' version '1.1.7'
     id 'org.owasp.dependencycheck' version '8.4.0'
 }
 
@@ -23,7 +23,7 @@ ext {
     jwtVersion = '0.12.6'
     querydslVersion = '5.0.0'
     awsSdkVersion = '2.29.39'
-    springCloudVersion = '2023.0.0'
+    springCloudVersion = '2025.1.5'
 }
 
 dependencyManagement {
@@ -35,10 +35,10 @@ dependencyManagement {
 
 dependencies {
     // Spring Boot Core
-    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation 'org.springframework.boot:spring-boot-starter-security'
-    implementation 'org.springframework.boot:spring-boot-starter-oauth2-client'
+    implementation 'org.springframework.boot:spring-boot-starter-security-oauth2-client'
     implementation 'org.springframework.boot:spring-boot-starter-validation'
     implementation 'org.springframework.boot:spring-boot-starter-websocket'
     implementation 'org.springframework.boot:spring-boot-starter-mail'
@@ -52,7 +52,7 @@ dependencies {
     implementation 'org.springframework.cloud:spring-cloud-starter-bootstrap'
     
     // API 문서화
-    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.2.0'
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.3'
     
     // JWT 인증
     implementation "io.jsonwebtoken:jjwt-api:${jwtVersion}"
@@ -90,8 +90,11 @@ dependencies {
     testImplementation('org.springframework.boot:spring-boot-starter-test') {
         exclude group: 'org.slf4j', module: 'slf4j-simple'
     }
-    testImplementation 'org.springframework.security:spring-security-test'
-    testImplementation 'org.testcontainers:junit-jupiter'
+    testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
     // Embedded Redis (Java 21 호환 fork) - IP 차단 통합 테스트용
     testImplementation 'com.github.codemonstur:embedded-redis:1.4.3'
     testRuntimeOnly 'com.h2database:h2'

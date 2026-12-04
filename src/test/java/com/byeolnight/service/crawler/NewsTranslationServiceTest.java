@@ -4,7 +4,7 @@ import com.byeolnight.dto.ai.NewsAiContentDto;
 import com.byeolnight.dto.ai.NewsApiResponseDto;
 import com.byeolnight.dto.external.openai.OpenAiChatRequest;
 import com.byeolnight.dto.external.openai.OpenAiChatResponse;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

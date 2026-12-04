@@ -3,16 +3,16 @@
 > 실시간 채팅, 게시판, 우주 콘텐츠를 즐기는 커뮤니티 플랫폼
 
 [![Java](https://img.shields.io/badge/Java-21-orange.svg)](https://openjdk.java.net/projects/jdk/21/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2.4-brightgreen.svg)](https://spring.io/projects/spring-boot)
-[![Spring Security](https://img.shields.io/badge/Spring%20Security-6.2.3-green.svg)](https://spring.io/projects/spring-security)
-[![JPA](https://img.shields.io/badge/Spring%20Data%20JPA-3.2.4-green.svg)](https://spring.io/projects/spring-data-jpa)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.10-brightgreen.svg)](./build.gradle)
+[![Spring Security](https://img.shields.io/badge/Spring%20Security-7.0.9-green.svg)](https://spring.io/projects/spring-security)
+[![JPA](https://img.shields.io/badge/Spring%20Data%20JPA-4.0.9-green.svg)](https://spring.io/projects/spring-data-jpa)
 [![QueryDSL](https://img.shields.io/badge/QueryDSL-5.0.0-blue.svg)](http://www.querydsl.com/)
 [![React](https://img.shields.io/badge/React-18.3.1-blue.svg)](https://reactjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8.3-blue.svg)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-6.3.5-purple.svg)](https://vitejs.dev/)
 [![MySQL](https://img.shields.io/badge/MySQL-8.0-blue.svg)](https://www.mysql.com/)
-[![Redis](https://img.shields.io/badge/Redis-7.0-red.svg)](https://redis.io/)
-[![Docker](https://img.shields.io/badge/Docker-24.0-blue.svg)](https://www.docker.com/)
+[![Redis](https://img.shields.io/badge/Redis-7-red.svg)](https://redis.io/)
+[![Docker Compose](https://img.shields.io/badge/Docker-Compose-blue.svg)](./docker-compose.yml)
 [![CI/CD](https://github.com/Iusto/byeolnight/actions/workflows/ci.yml/badge.svg)](https://github.com/Iusto/byeolnight/actions)
 
 ---
@@ -63,14 +63,14 @@
 - GitHub Actions 자동 배포
 
 **백엔드 (EC2 + Docker):**
-- Spring Boot 3.2.4 (REST API)
-- Spring Security 6.2.3 (JWT + OAuth2)
-- Spring Cloud Config Server (Private Git 기반 중앙 설정 관리)
+- Spring Boot 4.0.10 (REST API 및 Config Server)
+- Spring Security 7.0.9 (JWT + OAuth2)
+- Spring Cloud 2025.1.5 (Config Client와 Server 5.0.7)
 - Native WebSocket 실시간 통신
 
 **데이터 계층:**
 - MySQL 8.0 (주 데이터베이스)
-- Redis 7.0 (세션·JWT 블랙리스트·레이트리밋·비동기 이메일 큐) — 날씨 데이터는 로컬 Caffeine에 35분간 신선 상태로 유지하고 외부 API 장애 시 최대 2시간까지 stale로 보존(최대 1만 건)
+- Redis 7 (JWT 블랙리스트·레이트리밋·비동기 이메일 큐) — 날씨 데이터는 로컬 Caffeine에 35분간 신선 상태로 유지하고 외부 API 장애 시 최대 2시간까지 stale로 보존(최대 1만 건)
 
 **AWS 인프라:**
 - S3: 프론트엔드 빌드 파일 + 사용자 업로드 이미지
@@ -90,7 +90,7 @@
 - **프론트엔드 분리**: S3 + CloudFront로 정적 파일 서빙 (백엔드 부하 제로)
 - **검열 후 S3 업로드**: Vision 검열을 통과한 안전한 이미지만 CloudFront 공개 경로에 저장
 - **CloudFront CDN**: 전 세계 엣지 캐싱 (프론트엔드 + 이미지)
-- **Redis 활용**: 세션·JWT 블랙리스트·이메일 인증코드·레이트리밋·비동기 이메일 큐 (데이터 캐싱 용도 아님)
+- **Redis 활용**: JWT 블랙리스트·이메일 인증코드·레이트리밋·비동기 이메일 큐
 - **QueryDSL**: 동적 쿼리 최적화
 - **커넥션 풀 튜닝**: HikariCP, Redis, HTTP 풀 최적화
 - **채팅 커서 페이지네이션**: 커서 키와 정렬 키가 달라 메시지 중복·누락이 생기던 문제를 발견해 수정.
@@ -129,24 +129,40 @@
 
 #### Spring Cloud Config Server 구조
 
-민감 정보(DB 비밀번호, JWT Secret, OAuth2 Key 등)는 Public 저장소에 포함되지 않는다.
-별도의 Private Git 저장소(`config-repo`)에서 환경별 설정 파일을 관리하며,
-Config Server가 기동 시 해당 저장소를 Clone하여 설정을 제공한다.
+배포 스크립트가 비공개 설정 저장소를 내려받거나 갱신한다. Docker Compose는 그 디렉터리를 Config Server에 읽기 전용으로 마운트한다. Config Server는 `native` 프로필에서 파일을 읽고, 앱은 Config Client로 환경별 설정을 받는다. [배포 스크립트](./deploy.sh) · [Compose 설정](./docker-compose.yml)
 
 ```
 [Private Git Repository]
 └── config-repo/
-    └── byeolnight-prod.yml   # 운영 환경 설정 (DB, JWT, OAuth2 등)
+    └── configs/byeolnight-prod.yml   # 운영 환경 설정 (DB, JWT, OAuth2 등)
     
-         ↓ (Spring Cloud Config Server가 Pull)
+         ↓ (deploy.sh가 서버에 동기화)
 
 [EC2 Docker]
-├── config-server (port 8888)  →  Private Git에서 설정 Pull
+├── config-server (port 8888)  →  마운트한 configs 디렉터리에서 설정 읽기
 └── app (port 8080)            →  Config Server에서 설정 주입
 ```
 
-배포 시 `deploy.sh`에서 `config-repo`를 최신화(`git pull`)한 뒤 Config Server를 재기동하므로,
-설정 변경은 코드 배포 없이 Private Git 저장소 수정만으로 반영된다.
+### 로컬 빌드와 검증
+
+JDK 21에서 앱과 Config Server를 각각 빌드한다. 두 프로젝트는 Spring Boot 4.0.10, Spring Cloud BOM 2025.1.5, Gradle Wrapper 8.14.8을 사용한다. 앱의 OpenAPI 문서는 springdoc 3.0.3이 생성한다. [앱 빌드 설정](./build.gradle) · [Config Server 빌드 설정](./config-server/build.gradle)
+
+```sh
+sh ./gradlew clean build
+sh ./config-server/gradlew -p config-server clean build
+```
+
+Windows PowerShell에서는 `.\gradlew.bat clean build`와 `.\config-server\gradlew.bat -p config-server clean build`를 실행한다. 2026-12-04 검증에서 앱 테스트 336개가 통과했다. Config Server는 별도 테스트 소스가 없어 JAR 기동 후 설정 전달을 확인했다. [보안 업데이트 PR](https://github.com/Iusto/byeolnight/pull/186)
+
+통합 검증에는 전용 MySQL 8.0.41과 Redis 7.4.11을 사용했다. 로컬에서 같은 흐름을 확인하려면 Config Server의 `SPRING_CLOUD_CONFIG_SERVER_NATIVE_SEARCH_LOCATIONS`에 테스트 설정 디렉터리의 `file:` URI를 지정한다. 그 안의 `byeolnight-audit.properties`에는 전용 DB·Redis 연결 정보, 테스트용 연동 설정과 식별 가능한 `site.base-url`을 둔다. Config Server를 먼저 실행한 뒤 앱에 `SPRING_PROFILES_ACTIVE=audit`, `CONFIG_SERVER_URI=http://127.0.0.1:8888`, `CONFIG_SERVER_FAIL_FAST=true`를 지정해 실행한다. [Config Server 설정](./config-server/src/main/resources/application.yml) · [Config Client 설정](./src/main/resources/bootstrap.yml)
+
+| 기본 포트에서 확인할 요청 | 확인한 결과 |
+| --- | --- |
+| `GET http://127.0.0.1:8888/byeolnight/audit` | HTTP 200. Config Server가 테스트의 `site.base-url` 값을 반환했다. |
+| `GET http://127.0.0.1:8080/robots.txt` | HTTP 200. 앱이 같은 값을 사이트맵 주소에 사용했다. |
+| `GET http://127.0.0.1:8080/v3/api-docs` | HTTP 200. OpenAPI 3.1.0 문서에 경로 155개와 스키마 127개가 생성됐다. |
+
+OAuth 제공자 로그인, AWS 연동, 운영 배포는 이 로컬 검증 범위에서 제외했다.
 
 ---
 
@@ -159,7 +175,7 @@ Config Server가 기동 시 해당 저장소를 Clone하여 설정을 제공한�
 - [🎯 핵심 도메인별 구조](./docs/04_core-domains.md)
 
 ### 기술 상세
-- [🔧 기술 스택 상세](./docs/05_tech-stack.md)
+- [🔧 초기 기술 선택 배경](./docs/05_tech-stack.md)
 - [📊 성능 최적화 전략](./docs/PERFORMANCE.md)
 - [🌤️ 날씨 캐싱 시스템 개선 여정](./docs/13_weather-caching-evolution.md)
 - [💬 채팅 커서 페이지네이션 수정](./docs/16_chat-cursor-pagination.md)
@@ -172,11 +188,8 @@ Config Server가 기동 시 해당 저장소를 Clone하여 설정을 제공한�
 ### 트러블슈팅
 - [🚀 자동배포 트러블슈팅](./docs/troubleshooting/deployment-issues.md)
 - [🌙 JWT Config Server 암호화 문제](./docs/troubleshooting/jwt-config-server-issue.md)
-- [🔄 소셜 계정 탈퇴 복구](./docs/11_social-account-recovery.md)
-- [⏰ 스케줄러 테스트](./docs/10_scheduler-testing.md)
-
-
-> 📚 **상세 정보**: [기술 스택 상세 문서](./docs/06_tech-stack.md)
+- [🔄 소셜 계정 탈퇴 복구](./docs/10_social-account-recovery.md)
+- [⏰ 스케줄러 테스트](./docs/09_scheduler-testing.md)
 
 ---
 

@@ -13,8 +13,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
@@ -45,10 +45,10 @@ class ChatControllerTest {
 
     @Autowired MockMvc mockMvc;
 
-    @MockBean JpaMetamodelMappingContext jpaMetamodelMappingContext;
+    @MockitoBean JpaMetamodelMappingContext jpaMetamodelMappingContext;
 
-    @MockBean ChatService chatService;
-    @MockBean AdminChatService adminChatService;
+    @MockitoBean ChatService chatService;
+    @MockitoBean AdminChatService adminChatService;
 
     private final User mockUser = User.builder()
             .email("test@test.com")

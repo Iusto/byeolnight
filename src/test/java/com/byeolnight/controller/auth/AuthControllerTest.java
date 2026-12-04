@@ -18,13 +18,13 @@ import com.byeolnight.service.auth.AuthCookieService;
 import com.byeolnight.service.certificate.CertificateService;
 import com.byeolnight.service.user.UserAccountService;
 import com.byeolnight.service.user.UserQueryService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
@@ -58,19 +58,19 @@ class AuthControllerTest {
     @Autowired MockMvc mockMvc;
     @Autowired ObjectMapper objectMapper;
 
-    @MockBean JpaMetamodelMappingContext jpaMetamodelMappingContext;
+    @MockitoBean JpaMetamodelMappingContext jpaMetamodelMappingContext;
 
-    @MockBean AuthService authService;
-    @MockBean JwtTokenProvider jwtTokenProvider;
-    @MockBean TokenService tokenService;
-    @MockBean UserQueryService userQueryService;
-    @MockBean UserAccountService userAccountService;
-    @MockBean EmailAuthService emailAuthService;
-    @MockBean PasswordResetService passwordResetService;
-    @MockBean CertificateService certificateService;
-    @MockBean AuditRefreshTokenLogRepository auditRefreshTokenLogRepository;
-    @MockBean AccountRecoveryService accountRecoveryService;
-    @MockBean AccountRecoveryTicketService accountRecoveryTicketService;
+    @MockitoBean AuthService authService;
+    @MockitoBean JwtTokenProvider jwtTokenProvider;
+    @MockitoBean TokenService tokenService;
+    @MockitoBean UserQueryService userQueryService;
+    @MockitoBean UserAccountService userAccountService;
+    @MockitoBean EmailAuthService emailAuthService;
+    @MockitoBean PasswordResetService passwordResetService;
+    @MockitoBean CertificateService certificateService;
+    @MockitoBean AuditRefreshTokenLogRepository auditRefreshTokenLogRepository;
+    @MockitoBean AccountRecoveryService accountRecoveryService;
+    @MockitoBean AccountRecoveryTicketService accountRecoveryTicketService;
 
     private final User mockUser = User.builder()
             .id(1L)

@@ -3,7 +3,7 @@ package com.byeolnight.config;
 import com.byeolnight.entity.user.User;
 import com.byeolnight.service.chat.AdminChatService;
 import com.byeolnight.service.chat.ChatService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
