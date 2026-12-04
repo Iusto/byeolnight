@@ -9,8 +9,8 @@ import com.byeolnight.repository.user.UserRepository;
 import com.byeolnight.dto.shop.StellaIconDataDto;
 import com.byeolnight.infrastructure.exception.NotFoundException;
 import com.byeolnight.service.user.PointService;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
