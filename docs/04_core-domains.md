@@ -65,7 +65,7 @@
 * **주요 엔티티**: `ChatMessage`, `ChatBan`, `ChatParticipation`
 * **특징**:
 
-    * STOMP 기반 공개 채팅방 구조
+    * `/ws`에서 JSON 메시지를 주고받는 공개 채팅방
     * 금지 사용자/차단 IP 관리
     * 메시지 읽기 전용 권한 분리
 * **설계 이유**:
@@ -132,4 +132,4 @@
 
 ---
 
-👉 다음 문서: [05. 성능 최적화 전략](./05_optimizations.md)
+[다음 문서 · 성능 최적화 전략](./PERFORMANCE.md)

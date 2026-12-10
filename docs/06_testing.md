@@ -241,7 +241,7 @@ public class TestMockConfig {
 | 항목 | 설정 |
 |------|------|
 | 부하 생성 서버 | 별도 EC2 t3.micro (애플리케이션 서버와 분리) |
-| 대상 서버 | 운영 EC2 (Spring Boot + 로컬 캐시) |
+| 측정 당시 대상 서버 | 이전 EC2 환경 (Spring Boot + 로컬 캐시) |
 | 도구 | k6 (Grafana Labs) |
 | 시나리오 | 150 VU, 2분 30초 (ramp-up 30초 → 유지 2분) |
 | 검증 | Actuator `/actuator/metrics/cache.gets` 캐시 히트/미스 정량 검증 |
@@ -272,7 +272,7 @@ public class TestMockConfig {
 ## 🎯 테스트 실행 명령어
 
 ```bash
-# 전체 테스트 (242개)
+# 전체 앱 테스트
 ./gradlew test
 
 # 계층별 실행
@@ -285,7 +285,14 @@ public class TestMockConfig {
 ./gradlew test --tests "com.byeolnight.repository.post.PostRepositoryTest"
 ```
 
-### 최신 테스트 실행 결과 (2026-08-04)
+### 2026-12-10 이전 준비 검증
+
+- 앱 회귀 테스트 336개가 모두 통과했다(실패·오류·건너뜀 0). 별도 MySQL·Redis·Config Server를 사용한 로컬 통합 환경에서 REST API, OpenAPI 문서 155개 경로, 로그인 쿠키와 인증 채팅 송수신을 확인했다.
+- 전용 MySQL 8.0.41에 CI의 스키마 검증용 데이터를 만들고 SQL 마이그레이션 3개를 적용했다. 대상 컬럼 타입과 `NEWS`·`DISCUSSION` 데이터 검증 조건이 통과했다.
+- 프론트엔드는 Node.js 22.16.0과 npm 10.9.2에서 `npm ci` 후 타입 검사, 린트, 빌드가 성공했고 Vite가 청크 크기 경고를 출력했다.
+- DB 복원 리허설에서 MySQL 테이블 32개와 데이터 집계값을 대조했다. 최종 복원의 3,966행 검증과 공개 도메인·Lightsail 격리 환경의 점검 결과는 [운영 전환 기록](./07_deployment.md#검증)에 있다.
+
+### 이전 실행 기록 (2026-08-04)
 
 ```
 > Task :test
@@ -303,4 +310,4 @@ BUILD SUCCESSFUL
 
 ---
 
-👉 다음 문서: [07. 배포 가이드](./08_deployment.md)
+[다음 문서 · 07. 배포 가이드](./07_deployment.md)

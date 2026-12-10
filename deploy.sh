@@ -1,5 +1,5 @@
 #!/bin/bash
-# EC2 백엔드 배포 스크립트 (프론트엔드는 S3+CloudFront)
+# Lightsail 백엔드 배포 스크립트 (프론트엔드는 S3+CloudFront)
 # 사용법: chmod +x deploy.sh && ./deploy.sh
 set -euo pipefail
 
@@ -57,15 +57,40 @@ git reset --hard "$DEPLOY_REF" || { echo "❌ 검증된 커밋으로 git reset �
 chmod +x ./gradlew
 
 echo "📦 Config 저장소 업데이트..."
-if [ ! -d "config-repo/.git" ]; then
-  git clone -b main "https://${GITHUB_USERNAME}:${GITHUB_TOKEN}@github.com/Iusto/byeolnight-config.git" config-repo \
-    || { echo "❌ Config 저장소 clone 실패"; exit 1; }
-else
-  cd config-repo || exit 1
-  git fetch origin main || { echo "❌ Config fetch 실패"; cd ..; exit 1; }
-  git reset --hard origin/main || { echo "❌ Config reset 실패"; cd ..; exit 1; }
-  cd .. || exit 1
-fi
+(
+  config_url=https://github.com/Iusto/byeolnight-config.git
+  config_git() {
+    GIT_TERMINAL_PROMPT=0 git -c credential.helper= \
+      -c 'credential.https://github.com.helper=!f() { if test "$1" = get; then echo "username=$GITHUB_USERNAME"; echo "password=$GITHUB_TOKEN"; fi; }; f' "$@"
+  }
+
+  if [ -e config-repo/.git ]; then
+    git -C config-repo remote set-url origin "$config_url"
+    config_git -C config-repo fetch origin main
+    if ! git -C config-repo diff --quiet HEAD -- ||
+       ! git -C config-repo merge-base --is-ancestor HEAD origin/main; then
+      echo "❌ Config 저장소에 로컬 변경이나 미배포 커밋이 있습니다."
+      exit 1
+    fi
+    git -C config-repo merge --ff-only --no-overwrite-ignore origin/main
+  else
+    config_stage=$(mktemp -d "$PWD/.config-checkout.XXXXXXXX")
+    trap 'rm -rf -- "$config_stage"' EXIT
+    config_git clone -b main "$config_url" "$config_stage"
+    mkdir -p config-repo
+
+    # 기존 bind mount를 유지하고 복원된 파일과 원격 버전이 일치할 때만 연결한다.
+    staged_git() { git -C config-repo --git-dir="$config_stage/.git" --work-tree=. "$@"; }
+    if [[ -n "$(staged_git ls-files --killed)" ]] ||
+       ! staged_git diff --quiet --no-ext-diff --diff-filter=d --; then
+      echo "❌ 복원된 설정과 Config 저장소의 파일이 다릅니다. 기존 설정을 확인하세요."
+      exit 1
+    fi
+    staged_git ls-files --deleted -z | staged_git checkout-index -z --stdin
+    staged_git diff --quiet --no-ext-diff -- || { echo "❌ 복원된 Config 파일 구조를 확인하세요."; exit 1; }
+    mv -T -- "$config_stage/.git" config-repo/.git
+  fi
+)
 
 echo "✅ 코드 업데이트 완료"
 
@@ -162,8 +187,6 @@ JWT_SECRET=$(echo "$CONFIG_RESPONSE" | jq -r '[.propertySources[]?.source."app.s
 # 검증
 if [[ -z "$MYSQL_ROOT_PASSWORD" || "$MYSQL_ROOT_PASSWORD" == "null" ]]; then
   echo "❌ MYSQL_ROOT_PASSWORD 추출 실패"
-  echo "🔍 Config 응답:"
-  echo "$CONFIG_RESPONSE" | jq '.propertySources[0].source | with_entries(select(.key | startswith("docker")))' 2>/dev/null
   exit 1
 fi
 
@@ -189,9 +212,6 @@ if (( JWT_SECRET_BYTES < 32 )); then
 fi
 
 echo "✅ 설정값 검증 완료"
-echo "   - MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:0:3}***"
-echo "   - REDIS_PASSWORD: ${REDIS_PASSWORD:0:3}***"
-echo "   - JWT_SECRET: 검증 완료 (${JWT_SECRET_BYTES}바이트)"
 
 # 환경변수 내보내기 (Docker Compose에서 사용)
 export MYSQL_ROOT_PASSWORD REDIS_PASSWORD
@@ -282,6 +302,21 @@ if [ "$APP_READY" = false ]; then
   docker logs --tail 50 "$APP_CONTAINER" 2>&1
   exit 1
 fi
+
+echo "🔎 Nginx를 통해 공개 게시글 API 확인..."
+docker compose exec -T nginx nginx -t
+docker compose exec -T nginx nginx -s reload
+for attempt in 1 2 3 4 5; do
+  if curl --noproxy '*' -fsS --max-time 5 'http://127.0.0.1/api/public/posts/hot?size=1' |
+     jq -es 'length == 1 and .[0].success == true and .[0].data != null' >/dev/null 2>&1; then
+    break
+  fi
+  if [ "$attempt" -eq 5 ]; then
+    echo "❌ Nginx에서 공개 게시글 API 응답을 확인하지 못했습니다."
+    exit 1
+  fi
+  sleep 2
+done
 
 echo "🧹 사용하지 않는 Docker 이미지 정리..."
 docker image prune -f || echo "⚠️ Docker 이미지 정리 실패"
