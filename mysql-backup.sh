@@ -27,9 +27,6 @@ if ! docker ps --format '{{.Names}}' | grep -qx "$CONTAINER"; then
   exit 2
 fi
 
-# 비밀번호 획득 (컨테이너 환경변수)
-MYSQL_PASSWORD="$(docker exec "$CONTAINER" printenv MYSQL_ROOT_PASSWORD 2>/dev/null || true)"
-
 # 파일 경로
 LOGICAL_FILE="$BACKUP_DIR/logical_${TIMESTAMP}.sql.gz"
 PHYSICAL_FILE="$BACKUP_DIR/physical_${TIMESTAMP}.tar.gz"
@@ -38,9 +35,8 @@ PHYSICAL_SHA="$PHYSICAL_FILE.sha256"
 
 ### 1) 논리 백업 (mysqldump)
 log "논리적 백업 생성 중..."
-# 경고 숨기기 위해 컨테이너 내부에서 MYSQL_PWD 사용
-docker exec -e MYSQL_PWD="$MYSQL_PASSWORD" "$CONTAINER" \
-  sh -c 'mysqldump -u root --all-databases --routines --triggers --events --single-transaction --quick' \
+docker exec "$CONTAINER" \
+  sh -c 'export MYSQL_PWD="$MYSQL_ROOT_PASSWORD"; exec mysqldump -u root --all-databases --routines --triggers --events --single-transaction --quick' \
   | gzip > "$LOGICAL_FILE"
 
 # 무결성 점검 & 해시
