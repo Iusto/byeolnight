@@ -22,8 +22,9 @@
 | --- | --- | ---: |
 | 기존 EC2 | 버지니아 북부 Linux `t3.small` 517시간 × $0.0208, gp3 30GiB × $0.08, 고정 공인 IPv4 730시간 × $0.005 | 약 $16.80 |
 | Lightsail | 같은 리전 Linux `small_3_0`, 2 vCPU, 메모리 2GB, SSD 60GB, 공인 IPv4 포함, 상시 가동 | $12.00 |
+| 이전 EC2의 EBS 스냅샷 | 표준 스냅샷 1개의 전체 데이터 크기 32,210,157,568바이트(약 30GiB), 저장 단가 월 $0.05/GB | 약 $1.50 |
 
-기존 EBS와 고정 IP 해제 후 예상 절감액은 **월 $4.80(약 29%)**다. 전환 후 기존 EC2의 상태가 `stopped`인 것을 확인했고, gp3와 고정 IP는 복구용으로 보관했다. 둘을 한 달 내내 보관하면 $6.05가 추가되어 Lightsail과 합계는 약 $18.05다. 프론트엔드 S3·CloudFront·Route 53, 세금 및 초과 사용료는 산정에서 제외했다. 실제 청구액은 AWS 청구서에서 확인한다. [EC2 리전 가격](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.csv) · [공인 IPv4 요금](https://aws.amazon.com/vpc/pricing/) · [Lightsail 요금](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-bundles.html)
+Lightsail과 이전 시점의 스냅샷을 한 달 내내 유지하면 **월 약 $13.50**으로 예상된다. 기존 EC2 추정액($16.80) 대비 월 약 $3.30(20%) 절감이다. S3·CloudFront·Route 53, 세금 및 초과 사용료는 산정에서 제외했다. [EC2 리전 가격](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.csv) · [공인 IPv4 요금](https://aws.amazon.com/vpc/pricing/) · [Lightsail 요금](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-bundles.html) · [EBS 스냅샷 요금](https://aws.amazon.com/ebs/pricing/)
 
 ## 일상 배포
 
@@ -79,7 +80,7 @@ npm run build
 2. 최종 복사 시 기존 앱의 쓰기·예약 작업·큐 처리를 중지한다. MySQL 일관 백업과 마이그레이션 이력, Redis의 큐·인증 상태, ISS 볼륨을 옮긴다. S3의 이미지와 정적 파일은 기존 버킷에 둔다.
 3. 새 서버의 MySQL 테이블별 행 수와 데이터 검증값, Redis 상태, ISS 파일을 원본과 대조한다. Config Server·MySQL·Redis가 준비되면 새 앱 한 곳에서만 작업자를 실행한다.
 4. 새 서버의 공개 API를 확인한 뒤 Route 53에서 `origin.byeolnight.com` A 레코드를 새 고정 IP로 전환한다. DNS 응답, CloudFront 경유 API, WebSocket과 세션 동작을 확인한다. 기존 서버를 대상으로 하던 야간 중지·기동 자동화도 확인한다.
-5. 복구하려면 Lightsail의 쓰기를 중지한다. 새 서버가 쓰기를 받았다면 변경된 DB와 큐를 기존 서버에 동기화한 뒤 기존 앱 하나만 켜고 A 레코드를 되돌린다. 기존 디스크와 고정 IP는 복구 기간이 끝날 때까지 보관한다.
+5. 다시 EC2에서 운영할 때는 새 인스턴스와 고정 IP를 준비한다. 보관한 스냅샷은 이전 당시의 디스크 상태를 담고 있다. Lightsail의 쓰기와 작업자를 중지하고 최신 MySQL·Redis·ISS 데이터를 새 EC2에 동기화한 뒤, 3~4단계에 따라 검증·전환한다. 배포 워크플로의 SSH 호스트 공개키도 새 서버에 맞게 갱신한다.
 
 ## 검증
 
@@ -93,6 +94,8 @@ npm run build
 | 공개 서비스 | CloudFront HTTPS 홈페이지와 인기 게시글 API가 응답했다. 게시글 응답은 `success: true`였고, 캐시 미스 요청을 새 서버의 Nginx 로그와 대조했다. 비로그인 `/api/auth/me`는 HTTP 200과 `data: null`을 반환했고 공개 `/ws`는 WSS 연결을 수락했다. |
 | Lightsail 격리 복원 환경 | 테스트 계정으로 로그인해 HttpOnly 쿠키 발급, 내 계정·회원 프로필 조회, 인증 사용자 WebSocket 연결과 ping/pong, 로그아웃을 확인했다. 공개 서비스의 기존 사용자 계정은 사용하지 않았다. |
 | 로컬 회귀 | 앱 테스트 336개가 통과했다. 프론트엔드 타입 검사·린트·빌드, 로컬 인증 채팅 송수신 결과는 [테스트 전략](./06_testing.md)에 있다. |
+
+후속 정리 시 Lightsail MySQL에서 게시글 1,173건을 확인했고 공개 게시글 API가 HTTP 200으로 응답했다. 중지된 EC2의 30GiB 루트 디스크로 만든 비공개 EBS 스냅샷이 `completed` 상태인 것을 확인했다. 이후 기존 인스턴스를 종료했으며, 루트 디스크 삭제와 고정 IP 반납을 확인했다. 이때 Lightsail 인스턴스의 자동 스냅샷은 설정되어 있지 않았다.
 
 ### 배포 후 재확인
 
