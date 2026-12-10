@@ -74,6 +74,25 @@ npm run build
 
 설정값이 Config Server에서 앱까지 전달되는지 확인하는 방법은 [로컬 빌드와 검증](../README.md#로컬-빌드와-검증)에 있다.
 
+## MySQL 일일 백업
+
+Lightsail 서버의 root cron이 매일 23:30 UTC(다음 날 한국시간 08:30)에 백업을 실행한다. 서버의 Linux 체크아웃 루트에서 아래 명령으로 설치한다. 설치본은 배포와 자동으로 동기화되지 않으므로 스크립트를 변경하면 다시 설치한다. [MySQL 백업 스크립트](../mysql-backup.sh)
+
+```sh
+sudo install -d -o root -g root -m 0700 /home/ubuntu/mysql-backups
+sudo install -o root -g root -m 0700 mysql-backup.sh /usr/local/sbin/byeolnight-mysql-backup
+```
+
+시스템 시간대가 UTC인 서버에서 `sudo crontab -e`를 열고 아래 항목을 한 번만 등록한다. 명령의 `TZ=Asia/Seoul`은 백업 파일과 로그의 시각에 적용된다.
+
+```cron
+30 23 * * * umask 077 && PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin TZ=Asia/Seoul /bin/bash /usr/local/sbin/byeolnight-mysql-backup >> /home/ubuntu/mysql-backups/cron.log 2>&1
+```
+
+`/home/ubuntu/mysql-backups`에 SQL 덤프(`logical_*.sql.gz`), 데이터 디렉터리 압축본(`physical_*.tar.gz`), SHA-256 체크섬을 저장한다. 보존 기준은 7일이며 같은 디렉터리의 `cron.log`에서 실행 결과를 확인한다. 백업 파일도 같은 서버 디스크에 있으므로 디스크를 잃으면 함께 사라진다. Lightsail의 인스턴스 자동 스냅샷은 별도 기능이며 현재 꺼져 있다.
+
+MySQL을 복구할 때는 먼저 SQL 덤프를 격리한 DB에 복원해 검증한다. 데이터 디렉터리 압축본은 MySQL이 실행 중일 때 만들어지므로 체크섬이 맞더라도 파일 간 일관성이 보장되지 않는다.
+
 ## 호스트 이전과 복원
 
 1. 새 서버에 고정 IP를 연결하고 Docker Compose와 Java 21을 준비한다. 현재 배포 커밋, 이미지, 운영 설정, 볼륨 이름을 확인한다. 새 서버로 트래픽을 보내기 전에 별도 DB에서 복원을 연습한다. 운영 메일 큐를 복원한 앱을 양쪽에서 동시에 실행하면 중복 발송될 수 있다.
