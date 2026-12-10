@@ -1,4 +1,4 @@
-name: Deploy Backend to EC2
+name: Deploy Backend to Lightsail
 
 on:
   workflow_run:
@@ -14,22 +14,35 @@ jobs:
     timeout-minutes: 30
     
     steps:
-      - name: Deploy to EC2
-        uses: appleboy/ssh-action@v1.0.0
-        with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ubuntu
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          timeout: 25m
-          command_timeout: 25m
-          envs: GITHUB_USERNAME,GITHUB_TOKEN,DEPLOY_SHA
-          script: |
-            cd /home/ubuntu/byeolnight
-            git fetch origin main
-            git reset --hard "$DEPLOY_SHA"
-            chmod +x deploy.sh
-            ./deploy.sh
+      - name: Deploy to Lightsail
+        shell: bash
         env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           GITHUB_USERNAME: ${{ secrets.GH_USERNAME }}
           GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
           DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || 'origin/main' }}
+        run: |
+          set -euo pipefail
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > "$ssh_dir/identity"
+          unset DEPLOY_SSH_KEY
+          # Lightsail get-instance-access-details에서 확인한 서버 공개키.
+          echo 'origin.byeolnight.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICDVZn5IfLDpwyxZnuwc8eBGq1KP7FvNJJxsMU3gJpW7' > "$ssh_dir/known_hosts"
+          {
+            printf 'export GITHUB_USERNAME=%q\n' "$GITHUB_USERNAME"
+            printf 'export GITHUB_TOKEN=%q\n' "$GITHUB_TOKEN"
+            printf 'export DEPLOY_SHA=%q\n' "$DEPLOY_SHA"
+            cat <<'REMOTE'
+          cd /home/ubuntu/byeolnight
+          git fetch origin main
+          git reset --hard "$DEPLOY_SHA"
+          chmod +x deploy.sh
+          exec ./deploy.sh
+          REMOTE
+          } | timeout 25m ssh -T -i "$ssh_dir/identity" \
+                -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
+                -o HostKeyAlgorithms=ssh-ed25519 -o GlobalKnownHostsFile=/dev/null \
+                -o UserKnownHostsFile="$ssh_dir/known_hosts" \
+                ubuntu@origin.byeolnight.com 'bash -se'
