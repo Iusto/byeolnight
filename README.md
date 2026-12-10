@@ -90,7 +90,7 @@ flowchart LR
 - S3: 프론트엔드 빌드 파일 + 사용자 업로드 이미지
 - CloudFront: 글로벌 CDN (프론트엔드 + 이미지 + API 프록시)
 - Route 53: DNS 관리
-- Lightsail은 버지니아 북부의 Ubuntu 24.04 서버다. 월 $12 플랜(2GB RAM, SSD 60GB, 공인 IPv4)으로 상시 가동하도록 전환했다. 이전 EC2의 디스크와 고정 IP는 복구용으로 보관 중이며, 해제 후 예상 절감액은 월 $4.80이다. [운영 전환·검증 및 비용 산정](./docs/07_deployment.md)
+- Lightsail은 버지니아 북부의 Ubuntu 24.04 서버다. 월 $12 플랜(2GB RAM, SSD 60GB, 공인 IPv4)으로 상시 가동한다. 이전 EC2의 루트 디스크는 비공개 EBS 스냅샷 하나로 보관하며, 스냅샷 저장료는 별도다. [운영 전환·검증 및 비용 산정](./docs/07_deployment.md)
 
 **외부 연동:**
 - OAuth2 Provider (Google, Kakao, Naver)
