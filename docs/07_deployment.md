@@ -1,523 +1,125 @@
-# 08. 배포 가이드
+# 07. 배포와 운영
 
-> 로컬 개발부터 운영 배포까지 단계별로 쉽게 따라할 수 있는 가이드입니다.
+## 배포 경로
 
-## 🚀 배포 환경 구성
+사용자는 `https://byeolnight.com` 한 도메인으로 접속한다. CloudFront가 프론트엔드와 업로드 이미지를 각각의 S3 원본에서 읽고, API와 WebSocket 요청은 `origin.byeolnight.com`에 HTTP 80번 포트로 보낸다. Route 53의 A 레코드가 백엔드 주소를 가리킨다. Nginx는 API를 `app:8080`으로 전달하고 `/ws`에서 WebSocket 업그레이드를 처리한다. [프로젝트 아키텍처](../README.md) · [Nginx 설정](../nginx/default.conf)
 
-### 환경별 특징
+백엔드는 버지니아 북부(`us-east-1`)의 Lightsail Ubuntu 24.04 서버에서 운영한다. 한 서버에서 다음 다섯 서비스를 Docker Compose로 실행한다. [Compose 설정](../docker-compose.yml)
 
-| 환경 | 목적 | 구성 | 접근 방법 |
-|------|------|------|-----------|
-| **Local** | 개발 및 디버깅 | 백엔드 + DB, 프론트엔드는 개발서버 | 간단한 설정 파일로 실행 |
-| **Docker** | 통합 테스트 및 배포 | 전체 서비스 컨테이너화 | `docker-compose up` |
-| **Production** | 실제 운영 | AWS EC2 + RDS + S3 | GitHub Actions 자동 배포 |
+| 서비스 | 역할 | 재배포 시 유지할 데이터 |
+| --- | --- | --- |
+| `nginx` | API 및 실시간 채팅 요청 전달 | 저장소의 프록시 설정 |
+| `app` | REST API, WebSocket, 예약 작업, 이메일 작업자 | ISS 궤도 파일용 `iss_tle_data` 볼륨 |
+| `config-server` | 앱에 환경별 설정 제공 | 읽기 전용으로 마운트한 비공개 `config-repo` |
+| `mysql` | 게시물·회원 등 애플리케이션 데이터 저장 | `mysql_data` 볼륨과 `schema_migrations` 이력 |
+| `redis` | 이메일 큐·인증 상태·레이트 리밋 | `redis_data` 볼륨과 키 만료 시간 |
 
-## 🛠️ 로컬 개발 환경 설정
+## 서버 선택과 비용
 
-### 1. 필수 요구사항
-```bash
-# 필수 소프트웨어
-- Java 21 이상
-- Node.js 18 이상
-- Docker & Docker Compose
-- Git
-```
+이전 EC2는 `t3.small` 한 대에서 매일 한국시간 07시부터 자정까지 가동했다. 가동 16시간째 앱과 Config Server가 각각 약 706MiB·193MiB를 사용했고, 호스트의 사용 가능 메모리는 531MiB, 스왑 사용량은 620MiB였다. MySQL과 배포 시 Java 빌드까지 같은 서버에서 실행하므로 메모리 2GB를 유지했다.
 
-### 2. 프로젝트 설정
-```bash
-# 1. 저장소 클론
-git clone https://github.com/your-username/byeolnight.git
-cd byeolnight
+| 방식 | 월 산정 조건 | 세전 서버비 |
+| --- | --- | ---: |
+| 기존 EC2 | 버지니아 북부 Linux `t3.small` 517시간 × $0.0208, gp3 30GiB × $0.08, 고정 공인 IPv4 730시간 × $0.005 | 약 $16.80 |
+| Lightsail | 같은 리전 Linux `small_3_0`, 2 vCPU, 메모리 2GB, SSD 60GB, 공인 IPv4 포함, 상시 가동 | $12.00 |
 
-# 2. 환경 설정 파일 복사
-cp application-local.yml.example application-local.yml
-# application-local.yml 파일을 열어서 실제 값으로 수정
+기존 EBS와 고정 IP 해제 후 예상 절감액은 **월 $4.80(약 29%)**다. 전환 후 기존 EC2의 상태가 `stopped`인 것을 확인했고, gp3와 고정 IP는 복구용으로 보관했다. 둘을 한 달 내내 보관하면 $6.05가 추가되어 Lightsail과 합계는 약 $18.05다. 프론트엔드 S3·CloudFront·Route 53, 세금 및 초과 사용료는 산정에서 제외했다. 실제 청구액은 AWS 청구서에서 확인한다. [EC2 리전 가격](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.csv) · [공인 IPv4 요금](https://aws.amazon.com/vpc/pricing/) · [Lightsail 요금](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-bundles.html)
 
-# 3. 백엔드 실행
-gradlew bootRun --args='--spring.profiles.active=local'
+## 일상 배포
 
-# 4. 프론트엔드 실행 (새 터미널)
+1. `develop`에서 변경을 검증하고 `main`을 대상으로 PR을 병합한다. `main`의 CI가 성공하면 백엔드와 프론트엔드 배포 워크플로가 각각 실행된다. [CI](../.github/workflows/ci.yml)
+2. 백엔드 워크플로는 SSH로 `ubuntu@origin.byeolnight.com`에 접속해 `/home/ubuntu/byeolnight`에서 대상 커밋의 `deploy.sh`를 실행한다. 서버 작업 디렉터리에는 Compose용 환경 설정이 필요하다. 배포 SSH 키와 비공개 설정 저장소 읽기 권한은 Actions 시크릿으로 공급한다. [백엔드 배포](../.github/workflows/deploy-backend.yml)
+3. 배포 스크립트가 설정 저장소 동기화, Java 빌드, Config Server 상태와 JWT 설정 검증, DB 마이그레이션 이력 확인을 거쳐 앱과 Nginx를 기동한다. 앱과 Config Server의 상태는 각 컨테이너 안에서 확인한다. [배포 스크립트](../deploy.sh)
+4. 프론트엔드 워크플로는 배포 대상 커밋으로 빌드한 파일을 S3에 올린 뒤 CloudFront 캐시를 무효화한다. [프론트엔드 배포](../.github/workflows/deploy-frontend.yml)
+
+## 로컬 개발 환경 설정과 빌드
+
+| 환경 | 용도 | 실행 위치 |
+| --- | --- | --- |
+| 로컬 개발 | 앱·Config Server 기동, 프론트엔드 개발 서버, 회귀 테스트 | JDK 21, Gradle Wrapper, Node.js가 설치된 개발 PC |
+| 격리 통합 테스트 | MySQL·Redis 연결, 설정 전달, OpenAPI·사용자 기능 확인 | 테스트 전용 DB·Redis·설정 디렉터리 |
+| 운영 | CloudFront와 S3, 백엔드 Docker Compose 배포 | GitHub Actions 및 배포 서버 |
+
+### 프로젝트 설정
+
+저장소를 처음 받는 경우 `git clone https://github.com/Iusto/byeolnight.git`을 실행하고 프로젝트 루트로 이동한다. 앱과 Config Server는 별도 Gradle 프로젝트다. 프론트엔드의 GitHub CI는 Node.js 20과 pnpm 9를 사용하며 아래 로컬 검증은 Node.js 22.16.0과 npm 10.9.2에서 수행했다.
+
+```sh
+# 앱과 Config Server 빌드
+sh ./gradlew clean build
+sh ./config-server/gradlew -p config-server clean build
+
+# 프론트엔드 타입 검사, 린트와 빌드
 cd byeolnight-frontend
-npm install
-npm run dev
+npm ci --no-audit --no-fund
+npm run type-check
+npm run lint
+npm run build
 ```
 
-### 3. 환경 설정 파일 구성
+### 로컬 실행 방법
 
-#### application-local.yml (로컬 개발용)
-```yaml
-# 데이터베이스 설정
-spring:
-  datasource:
-    url: jdbc:mysql://localhost:3306/byeolnight
-    username: root
-    password: your_password
-  
-  # Redis 설정
-  data:
-    redis:
-      host: localhost
-      port: 6379
-      password: your_redis_password
+1. 테스트 전용 MySQL과 Redis를 준비한다. 테스트 프로필의 DB·Redis 연결 정보와 애플리케이션이 사용하는 외부 연동의 테스트용 값을 별도 설정 디렉터리에 둔다. README에 나오는 검증 프로필명은 `audit`이고 파일명은 `byeolnight-audit.properties`다.
+2. Config Server에서 `SPRING_CLOUD_CONFIG_SERVER_NATIVE_SEARCH_LOCATIONS`를 해당 디렉터리의 `file:` URI로 지정하고, 프로젝트 루트에서 `sh ./config-server/gradlew -p config-server bootRun`으로 기동한다.
+3. 별도 터미널에서 앱의 `SPRING_PROFILES_ACTIVE=audit`, `CONFIG_SERVER_URI=http://127.0.0.1:8888`, `CONFIG_SERVER_FAIL_FAST=true`를 지정한 뒤 `sh ./gradlew bootRun`을 실행한다.
+4. 프론트엔드는 `byeolnight-frontend`에서 `npm run dev`로 시작한다. Vite는 기본적으로 `/api` 요청을 로컬 8080번 포트에 전달한다. [Vite 설정](../byeolnight-frontend/vite.config.ts)
 
-# JWT 설정
-jwt:
-  secret: your-jwt-secret-key-at-least-32-characters
-  access-token-expiration: 1800000  # 30분
-  refresh-token-expiration: 604800000  # 7일
+| 로컬 접속 URL | 확인할 내용 |
+| --- | --- |
+| `http://localhost:5173` | 프론트엔드 개발 서버 |
+| `http://localhost:8888/actuator/health` | Config Server 준비 상태 |
+| `http://localhost:8080/actuator/health` | 백엔드 상태 |
+| `http://localhost:8080/v3/api-docs` | 앱이 생성한 OpenAPI 문서 |
 
-# AWS S3 설정 (선택사항)
-aws:
-  access-key-id: your-access-key
-  secret-access-key: your-secret-key
-  region: ap-northeast-2
-  s3:
-    bucket: your-s3-bucket-name
+설정값이 Config Server에서 앱까지 전달되는지 확인하는 방법은 [로컬 빌드와 검증](../README.md#로컬-빌드와-검증)에 있다.
 
-# 이메일 설정 (선택사항)
-gmail:
-  username: your_gmail@gmail.com
-  password: your_app_password
+## 호스트 이전과 복원
 
-# 외부 API 설정 (선택사항)
-newsdata:
-  api-key: your-newsdata-api-key
+1. 새 서버에 고정 IP를 연결하고 Docker Compose와 Java 21을 준비한다. 현재 배포 커밋, 이미지, 운영 설정, 볼륨 이름을 확인한다. 새 서버로 트래픽을 보내기 전에 별도 DB에서 복원을 연습한다. 운영 메일 큐를 복원한 앱을 양쪽에서 동시에 실행하면 중복 발송될 수 있다.
+2. 최종 복사 시 기존 앱의 쓰기·예약 작업·큐 처리를 중지한다. MySQL 일관 백업과 마이그레이션 이력, Redis의 큐·인증 상태, ISS 볼륨을 옮긴다. S3의 이미지와 정적 파일은 기존 버킷에 둔다.
+3. 새 서버의 MySQL 테이블별 행 수와 데이터 검증값, Redis 상태, ISS 파일을 원본과 대조한다. Config Server·MySQL·Redis가 준비되면 새 앱 한 곳에서만 작업자를 실행한다.
+4. 새 서버의 공개 API를 확인한 뒤 Route 53에서 `origin.byeolnight.com` A 레코드를 새 고정 IP로 전환한다. DNS 응답, CloudFront 경유 API, WebSocket과 세션 동작을 확인한다. 기존 서버를 대상으로 하던 야간 중지·기동 자동화도 확인한다.
+5. 복구하려면 Lightsail의 쓰기를 중지한다. 새 서버가 쓰기를 받았다면 변경된 DB와 큐를 기존 서버에 동기화한 뒤 기존 앱 하나만 켜고 A 레코드를 되돌린다. 기존 디스크와 고정 IP는 복구 기간이 끝날 때까지 보관한다.
 
-google:
-  vision:
-    api-key: your-google-vision-api-key
+## 검증
 
-openai:
-  api-key: your-openai-api-key
+### 2026-12-10 운영 전환 기록
+
+한국시간 23:25:34에 기존 EC2의 쓰기를 중지했다. 23:29:04에 새 원본이 요청을 받을 준비를 마쳤고, 23:29:18에 Route 53에서 원본 A 레코드를 변경했다. 변경 상태가 `INSYNC`에 도달한 뒤 CloudFront 경유 요청이 Lightsail까지 도착하는 것을 확인했다. 기존 EC2의 기동·중지를 담당하던 EventBridge Scheduler 일정 2개와 EventBridge 규칙 2개를 비활성화했다.
+
+| 범위 | 확인 결과 |
+| --- | --- |
+| 최종 데이터 복원 | MySQL 32개 테이블 3,966행의 내용, 마이그레이션 이력, 스키마와 실제 문자셋이 원본과 일치했다. Redis 값과 만료 시간, ISS 파일 체크섬도 대조했다. 최종 DB에 남은 테스트 계정은 0개였다. |
+| 공개 서비스 | CloudFront HTTPS 홈페이지와 인기 게시글 API가 응답했다. 게시글 응답은 `success: true`였고, 캐시 미스 요청을 새 서버의 Nginx 로그와 대조했다. 비로그인 `/api/auth/me`는 HTTP 200과 `data: null`을 반환했고 공개 `/ws`는 WSS 연결을 수락했다. |
+| Lightsail 격리 복원 환경 | 테스트 계정으로 로그인해 HttpOnly 쿠키 발급, 내 계정·회원 프로필 조회, 인증 사용자 WebSocket 연결과 ping/pong, 로그아웃을 확인했다. 공개 서비스의 기존 사용자 계정은 사용하지 않았다. |
+| 로컬 회귀 | 앱 테스트 336개가 통과했다. 프론트엔드 타입 검사·린트·빌드, 로컬 인증 채팅 송수신 결과는 [테스트 전략](./06_testing.md)에 있다. |
+
+### 배포 후 재확인
+
+다음 명령은 배포 서버의 프로젝트 디렉터리에서 실행한다.
+
+```sh
+docker compose ps
+docker compose exec -T config-server curl -fsS http://localhost:8888/actuator/health
+docker compose exec -T app curl -fsS http://localhost:8080/actuator/health
+curl -fsS -o /dev/null -w '%{http_code}\n' 'http://127.0.0.1/api/public/posts/hot?size=1'
 ```
 
-> **참고**: 실제 개발 시에는 필요한 설정만 입력하면 됩니다. 모든 외부 API가 필수는 아닙니다.
-
-### 4. 로컬 실행 방법
-
-#### 방법 1: 개발 모드 (권장)
-```bash
-# 1. 데이터베이스 서비스만 Docker로 실행
-docker-compose -f docker-compose.local.yml up -d mysql redis
-
-# 2. 백엔드 실행
-gradlew bootRun --args='--spring.profiles.active=local'
-
-# 3. 프론트엔드 실행 (새 터미널)
-cd byeolnight-frontend
-npm install
-npm run dev
-```
-
-#### 방법 2: 전체 Docker 실행
-```bash
-# 전체 서비스를 컨테이너로 실행
-docker-compose up --build -d
-```
-
-### 5. 접속 URL
-- **개발 모드**: 
-  - 프론트엔드: http://localhost:5173
-  - 백엔드: http://localhost:8080
-  - API 문서: http://localhost:8080/swagger-ui.html
-- **Docker 모드**: http://localhost
-
-### 6. 개발 환경 확인
-```bash
-# 백엔드 상태 확인
-curl http://localhost:8080/actuator/health
-
-# 데이터베이스 연결 확인
-curl http://localhost:8080/actuator/health/db
-```
-
-## 🐳 Docker 배포
-
-### Docker Compose 구성
-
-```yaml
-# docker-compose.yml (운영용)
-version: '3.8'
-services:
-  mysql:
-    image: mysql:8.0
-    environment:
-      MYSQL_ROOT_PASSWORD: your_strong_password
-      MYSQL_DATABASE: byeolnight
-    volumes:
-      - mysql_data:/var/lib/mysql
-    ports:
-      - "3306:3306"
-
-  redis:
-    image: redis:7-alpine
-    command: redis-server --requirepass your_redis_password
-    ports:
-      - "6379:6379"
-
-  backend:
-    build: .
-    environment:
-      - SPRING_PROFILES_ACTIVE=docker
-    depends_on:
-      - mysql
-      - redis
-    ports:
-      - "8080:8080"
-
-  frontend:
-    build: ./byeolnight-frontend
-    ports:
-      - "80:80"
-    depends_on:
-      - backend
-
-volumes:
-  mysql_data:
-```
-
-### 배포 명령어
-```bash
-# 환경 설정 파일 준비 확인
-ls -la application-docker.yml
-
-# 전체 서비스 빌드 및 실행
-docker-compose up --build -d
-
-# 전체 로그 확인
-docker-compose logs -f
-
-# 특정 서비스 로그 확인
-docker-compose logs -f backend
-
-# 서비스 상태 확인
-docker-compose ps
-
-# 서비스 중지
-docker-compose down
-
-# 볼륨까지 완전 삭제
-docker-compose down -v
-```
-
-## ☁️ AWS 운영 환경 배포
-
-### 인프라 구성
-
-```
-┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
-│   CloudFront    │    │      ALB        │    │      EC2        │
-│   (CDN/SSL)     │◄──►│  (Load Balancer)│◄──►│   (App Server)  │
-└─────────────────┘    └─────────────────┘    └─────────────────┘
-                                                        │
-                              ┌─────────────────────────┼─────────────────────────┐
-                              ▼                         ▼                         ▼
-                    ┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
-                    │      RDS        │    │   ElastiCache   │    │       S3        │
-                    │    (MySQL)      │    │    (Redis)      │    │  (File Storage) │
-                    └─────────────────┘    └─────────────────┘    └─────────────────┘
-```
-
-### EC2 인스턴스 설정
-
-```bash
-# 1. EC2 인스턴스 접속
-ssh -i your-key.pem ec2-user@your-ec2-ip
-
-# 2. Docker 설치
-sudo yum update -y
-sudo yum install -y docker
-sudo service docker start
-sudo usermod -a -G docker ec2-user
-
-# 3. Docker Compose 설치
-sudo curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
-sudo chmod +x /usr/local/bin/docker-compose
-
-# 4. 프로젝트 배포
-git clone https://github.com/your-username/byeolnight.git
-cd byeolnight
-
-# 5. 운영 환경 설정 파일 준비
-cp application-docker.yml.example application-docker.yml
-# application-docker.yml 파일을 열어서 운영 환경 값으로 수정
-
-# 6. 전체 서비스 시작
-docker-compose up --build -d
-
-# 7. 서비스 상태 확인
-docker-compose ps
-docker-compose logs -f
-```
-
-### SSL 인증서 설정 (Let's Encrypt)
-
-```bash
-# Certbot 설치
-sudo yum install -y certbot
-
-# SSL 인증서 발급
-sudo certbot certonly --standalone -d yourdomain.com
-
-# Nginx 설정에 SSL 적용
-# nginx/nginx.conf 파일 수정 후 재시작
-docker-compose restart frontend
-```
-
-## 🔄 GitHub Actions 자동 배포
-
-### 현재 CI/CD 파이프라인 구조
-
-```
-┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
-│   Code Push     │    │  GitHub Actions │    │   Production    │
-│   (master)      │───►│   Workflows     │───►│     Server      │
-└─────────────────┘    └─────────────────┘    └─────────────────┘
-                              │
-                              ▼
-                    ┌─────────────────┐
-                    │ Container       │
-                    │ Registry        │
-                    │ (GHCR)          │
-                    └─────────────────┘
-```
-
-### 자동화된 워크플로우 (6개)
-
-1. **CI 테스트** (`.github/workflows/ci.yml`)
-   - 코드 푸시 시 자동 테스트 실행
-   - 백엔드 + 프론트엔드 빌드 검증
-
-2. **코드 품질 검사** (`.github/workflows/code-quality.yml`)
-   - CodeQL 보안 스캔
-   - 의존성 취약점 검사
-
-3. **배포 상태 기록** (`.github/workflows/deploy.yml`)
-   - 수동 배포 완료 상태 기록
-   - 실제 배포는 서버에서 `deploy.sh` 스크립트로 수행
-
-4. **PR 검증** (`.github/workflows/pr-check.yml`)
-   - Pull Request 제목 컨벤션 체크
-   - PR 크기 검증
-   - 자동 리뷰어 할당
-
-5. **성능 테스트** (`.github/workflows/performance.yml`)
-   - 주기적 부하 테스트
-   - Lighthouse 성능 측정
-
-6. **보안 강화** (`.github/workflows/security-enhanced.yml`)
-   - 추가 보안 검사 및 모니터링
-
-### 실제 배포 워크플로우
-
-```yaml
-# .github/workflows/deploy.yml (실제 파일 기준)
-name: 배포
-
-on:
-  push:
-    branches: [ master ]
-  workflow_dispatch:  # 수동 실행 가능
-
-jobs:
-  build-and-push:
-    name: Docker 이미지 빌드 및 푸시
-    runs-on: ubuntu-latest
-    steps:
-    - name: 코드 체크아웃
-      uses: actions/checkout@v4
-      
-    - name: JDK 21 설정
-      uses: actions/setup-java@v4
-      with:
-        java-version: '21'
-        distribution: 'temurin'
-        
-    - name: 백엔드 빌드
-      run: ./gradlew build -x test
-        
-    - name: GitHub Container Registry 로그인
-      uses: docker/login-action@v3
-      with:
-        registry: ghcr.io
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
-        
-    - name: 백엔드/프론트엔드 이미지 빌드 및 푸시
-      # 2개 서비스 이미지 빌드
-      
-  deploy:
-    name: 운영 서버 배포
-    needs: build-and-push
-    runs-on: ubuntu-latest
-    steps:
-    - name: 운영 서버 배포
-      uses: appleboy/ssh-action@v1.0.3
-      with:
-        host: ${{ secrets.DEPLOY_HOST }}
-        username: ${{ secrets.DEPLOY_USER }}
-        key: ${{ secrets.DEPLOY_SSH_KEY }}
-        script: |
-          cd /opt/byeolnight
-          docker pull ghcr.io/iusto/byeolnight-backend:latest
-          docker pull ghcr.io/iusto/byeolnight-frontend:latest
-          docker-compose down
-          docker-compose up -d
-```
-
-### GitHub Secrets 설정
-
-```bash
-# Repository Settings > Secrets and variables > Actions에서 설정
-DEPLOY_HOST=your-ec2-public-ip
-DEPLOY_USER=ubuntu
-DEPLOY_SSH_KEY=your-private-key-content
-
-# 데이터베이스 설정
-DB_PASSWORD=your-database-password
-REDIS_PASSWORD=your-redis-password
-
-# JWT 설정
-JWT_SECRET=your-jwt-secret-key
-
-# AWS 설정 (선택사항)
-AWS_ACCESS_KEY_ID=your-aws-access-key
-AWS_SECRET_ACCESS_KEY=your-aws-secret-key
-```
-
-### 실제 배포 프로세스
-
-1. **서버 접속** → EC2 인스턴스에 SSH 접속
-2. **코드·설정 업데이트** → 애플리케이션과 Private Config 저장소의 `main` 최신화
-3. **애플리케이션 빌드** → `./gradlew clean bootJar`로 빌드
-4. **Config Server 검증** → 설정 응답에서 DB·Redis 값과 JWT 시크릿을 읽어 복호화 여부 및 32바이트 이상인지 검사
-5. **전체 서비스 배포** → 검증 성공 시에만 `docker compose up -d`로 백엔드 시작
-6. **배포 완료 확인** → 로그 모니터링 및 상태 체크
-
-JWT 시크릿이 누락되었거나 `{cipher}`/`invalid`/`${...}` 형태로 남아 있거나 UTF-8 기준 32바이트 미만이면 `deploy.sh`가 백엔드 교체 전에 종료한다. 배포 검사를 우회하더라도 `JwtTokenProvider` 생성 시 같은 길이 조건을 검증하므로 잘못된 키로 애플리케이션이 기동되지 않는다.
-
-## 🔍 배포 후 확인사항
-
-### 애플리케이션 상태 확인
-
-```bash
-# 백엔드 상태 확인
-curl http://your-domain/actuator/health
-
-# 데이터베이스 연결 확인
-curl http://your-domain/actuator/health/db
-
-# Redis 연결 확인
-curl http://your-domain/actuator/health/redis
-
-# API 동작 확인
-curl http://your-domain/api/posts
-```
+외부에서 같은 요청을 `https://byeolnight.com/api/public/posts/hot?size=1`로 보내 공개 경로의 응답을 확인한다. WebSocket의 HTTP 101은 연결 승격을 확인하는 지표다. 로그인과 사용자 채팅을 점검할 때는 테스트 환경에서 세션과 메시지 송수신을 별도로 확인한다. [배포 문제 진단](./troubleshooting/deployment-issues.md) · [로컬 빌드 및 Config Server 연동](../README.md#로컬-빌드와-검증)
 
 ### 로그 모니터링
 
-```bash
+```sh
 # 애플리케이션 로그 확인
-docker-compose logs -f backend
-
-# 에러 로그만 필터링
-docker-compose logs backend | grep ERROR
-
-# 전체 서비스 로그 실시간 모니터링
-docker-compose logs -f
+docker compose logs --tail=80 app
 
 # 데이터베이스 로그 확인
-docker-compose logs -f mysql
-```
+docker compose logs --tail=80 mysql
 
-### 성능 모니터링
-
-```bash
 # 시스템 리소스 확인
-docker stats
-
-# 데이터베이스 성능 확인
-docker exec -it byeolnight_mysql_1 mysql -u root -p -e "SHOW PROCESSLIST;"
-
-# Redis 메모리 사용량 확인
-docker exec -it byeolnight_redis_1 redis-cli INFO memory
+docker stats --no-stream
+free -h
+df -h /
 ```
 
-## 🚨 트러블슈팅
-
-### 일반적인 문제
-
-#### 1. 애플리케이션 시작 실패
-```bash
-# 애플리케이션 로그 확인
-docker-compose logs backend
-
-# 데이터베이스 연결 확인
-docker-compose exec backend curl http://localhost:8080/actuator/health/db
-```
-
-#### 2. 데이터베이스 연결 문제
-```bash
-# MySQL 서비스 상태 확인
-docker-compose ps mysql
-
-# MySQL 로그 확인
-docker-compose logs mysql
-
-# 연결 테스트
-docker-compose exec mysql mysql -u root -p -e "SELECT 1;"
-```
-
-#### 3. Redis 연결 문제
-```bash
-# Redis 서비스 상태 확인
-docker-compose ps redis
-
-# Redis 연결 테스트
-docker-compose exec redis redis-cli ping
-```
-
-#### 4. 메모리 부족 오류
-```bash
-# 해결: EC2 인스턴스 타입 업그레이드 또는 스왑 메모리 추가
-sudo fallocate -l 2G /swapfile
-sudo chmod 600 /swapfile
-sudo mkswap /swapfile
-sudo swapon /swapfile
-```
-
-#### 5. 데이터베이스 연결 실패
-```bash
-# 해결: 보안 그룹 및 방화벽 설정 확인
-sudo ufw allow 3306
-# RDS 보안 그룹에서 EC2 보안 그룹 허용
-```
-
-#### 6. 서비스 시작 순서 문제
-```bash
-# 데이터베이스 먼저 시작 후 애플리케이션 시작
-docker-compose up -d mysql redis
-# 데이터베이스 준비 완료 후
-docker-compose up -d backend frontend
-```
-
-
-
-## 📝 배포 체크리스트
-
-### 배포 전 확인사항
-- [ ] 환경 설정 파일 준비 완료
-- [ ] 데이터베이스 마이그레이션 스크립트 준비
-- [ ] 외부 API 키 유효성 확인
-- [ ] SSL 인증서 유효기간 확인
-- [ ] Docker 이미지 빌드 테스트
-
-### 배포 후 확인사항
-- [ ] 애플리케이션 상태 확인
-- [ ] 데이터베이스 연결 정상
-- [ ] Redis 연결 정상
-- [ ] API 동작 테스트
-- [ ] 웹사이트 접속 테스트
-- [ ] 로그 모니터링 설정 완료
-
-이 가이드를 통해 안전하고 확장 가능한 배포 환경을 구축할 수 있습니다.
+특정 서비스가 준비되지 않았을 때는 [자동배포 트러블슈팅 가이드](./troubleshooting/deployment-issues.md)에서 Config Server, JAR 빌드, MySQL, Redis 중 해당 단계부터 점검한다.

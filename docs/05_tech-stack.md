@@ -15,13 +15,9 @@
 
 ## Backend (핵심 역량)
 
-### 🚀 Java 21 + Spring Boot 3.2.4
-**선택 배경**: 최신 LTS 기반 안정성, Virtual Thread 지원으로 동시성 처리 개선
-- **Virtual Thread**: 경량 스레드로 동시성 처리 성능 향상
-- **Record 클래스**: 불변 데이터 클래스로 코드 간소화
-- **Pattern Matching**: 코드 가독성 및 안전성 향상
-- **Text Blocks**: 다중 라인 문자열 처리 개선
-- **Native Image 지원**: GraalVM을 통한 빠른 시작 시간과 메모리 효율성
+### Java 21과 Spring Boot
+
+앱과 Config Server는 Java 21, Spring Boot 4.0.10, Spring Cloud BOM 2025.1.5를 사용한다. 각 프로젝트의 Gradle Wrapper로 빌드한 JAR을 컨테이너에서 실행한다. [앱 빌드 설정](../build.gradle) · [Config Server 빌드 설정](../config-server/build.gradle)
 
 ### ⚙️ Spring Cloud Config Server
 **선택 배경**: 환경별 설정 분산 문제 해결, 민감 정보 암호화로 보안 강화
@@ -79,11 +75,11 @@
 - **글로벌 CDN**: 전 세계 빠른 파일 전송
 - **SSRF 방지**: 서버 사이드 요청 위조 공격 차단
 
-### 🔌 Native WebSocket (STOMP) + HttpOnly 쿠키
-**선택 배경**: Socket.IO 의존성 제거, XSS 공격 방지를 위한 쿠키 보안
-- **STOMP 프로토콜**: 메시지 브로커 패턴으로 확장성 향상
-- **HttpOnly 쿠키**: JavaScript 접근 불가로 XSS 방지
-- **하트비트**: 연결 상태 모니터링
+### 🔌 Native WebSocket과 HttpOnly 쿠키
+
+- **메시지 형식**: 브라우저와 서버가 `/ws`에서 JSON 텍스트 메시지를 주고받는다.
+- **인증**: 핸드셰이크에서 쿠키로 사용자를 식별한다. 로그인한 사용자가 보낸 채팅은 세션의 작성자 정보로 저장한다.
+- **하트비트**: 서버는 `{"type":"ping"}`을 보낸 연결에만 `{"type":"pong"}`을 반환한다.
 - **재연결 로직**: 네트워크 장애 시 자동 재연결
 - **브로드캐스트**: 전체 사용자 대상 메시지 전송
 
@@ -180,7 +176,7 @@
 - **동적 라우팅**: 매개변수 기반 라우팅
 - **SPA 라우팅과 페이지 네비게이션**
 
-### 🌐 Axios 1.7.9 + Native WebSocket/STOMP 7.1.1
+### 🌐 Axios 1.7.9와 브라우저 WebSocket
 **선택 배경**: HTTP 통신 및 WebSocket 연결
 - **Axios**:
   - HTTP 클라이언트
@@ -188,12 +184,10 @@
   - 요청/응답 변환
   - 에러 처리
   - HTTP 요청 인터셉터와 JWT 자동 갱신
-- **WebSocket/STOMP**:
-  - 실시간 양방향 통신
-  - 메시지 브로커 패턴
+- **브라우저 WebSocket**:
+  - JSON 채팅 메시지 송수신
   - 자동 재연결
-  - 하트비트
-  - 순수 WebSocket 기반 실시간 통신
+  - 현재 연결의 ping/pong 확인
 
 ### 🌍 React i18next
 **선택 배경**: 다국어 지원 (한국어, 영어, 일본어)
@@ -229,46 +223,13 @@
 
 ## Infrastructure & DevOps
 
-### 🐳 Docker + Docker Compose
-**선택 배경**: 컨테이너화된 배포
-- **일관된 환경**: 개발/테스트/운영 환경 일치
-- **격리**: 애플리케이션 간 격리
-- **확장성**: 수평 확장 용이
-- **배포 자동화**: 컨테이너 기반 배포
-- **Multi-stage Build**: 최적화된 이미지 생성
+### Docker Compose와 GitHub Actions
 
-### 🔄 GitHub Actions
-**선택 배경**: 6개 워크플로우 자동화
-1. **CI 테스트**: 코드 푸시 시 자동 테스트
-2. **자동 배포**: master 브랜치 배포
-3. **코드 품질**: CodeQL 보안 스캔
-4. **PR 검증**: Pull Request 검증
-5. **성능 테스트**: 주기적 성능 측정
-6. **의존성 검사**: OWASP 의존성 취약점 검사
+백엔드는 한 서버에서 Nginx, 앱, Config Server, MySQL, Redis를 함께 실행한다. CI가 `develop`과 `main`의 변경을 검사하고, `main` CI가 성공하면 배포 워크플로가 실행된다. 백엔드는 대상 서버에서 JAR과 이미지를 빌드하며, 프론트엔드는 별도로 빌드해 S3에 올린다. [배포 가이드](./07_deployment.md)
 
-### 📦 GitHub Container Registry
-**선택 배경**: Docker 이미지 저장소
-- **통합 관리**: GitHub와 통합된 컨테이너 레지스트리
-- **보안**: 프라이빗 이미지 저장
-- **버전 관리**: 이미지 태그 관리
-- **자동화**: CI/CD 파이프라인 통합
-- **비용 효율**: GitHub 패키지와 통합 과금
+### CloudFront와 Nginx
 
-### 🌐 Nginx
-**선택 배경**: 리버스 프록시, SSL 터미네이션
-- **리버스 프록시**: 백엔드 서버 로드 밸런싱
-- **SSL 터미네이션**: HTTPS 처리
-- **정적 파일 서빙**: 프론트엔드 파일 서빙
-- **압축**: Gzip 압축으로 전송 최적화
-- **캐싱**: 정적 리소스 캐싱
-
-### 🔒 Let's Encrypt
-**선택 배경**: 무료 SSL 인증서 자동 갱신
-- **무료 SSL**: 비용 절약
-- **자동 갱신**: 인증서 만료 걱정 없음
-- **도메인 검증**: 자동 도메인 소유권 검증
-- **와일드카드**: 서브도메인 지원
-- **브라우저 호환**: 모든 주요 브라우저 지원
+브라우저는 CloudFront에 HTTPS로 접속한다. CloudFront는 정적 파일과 이미지를 S3에서 읽고, API와 채팅 요청은 HTTP로 원본 서버의 Nginx에 전달한다. Nginx는 `/ws`에서 WebSocket 연결을 유지한다. [Nginx 설정](../nginx/default.conf)
 
 ---
 
@@ -377,7 +338,7 @@
 
 ## 기술 선택 이유
 
-### 🚀 왜 Spring Boot 3.x를 선택했나?
+### 🚀 초기 개발에서 Spring Boot 3.x를 선택한 배경
 - **Virtual Threads 지원**: Java 21의 가상 스레드로 동시성 처리 개선
 - **Native Image 지원**: GraalVM을 통한 빠른 시작 시간과 메모리 효율성
 - **보안 강화**: Spring Security 6.x의 최신 보안 기능 활용
@@ -388,7 +349,7 @@
 - **레이트리밋**: TTL이 있는 원자적 카운터로 업로드·인증 요청 제한
 - **의도적 분리**: 날씨 캐시는 단일 인스턴스 특성에 맞춰 Redis가 아닌 로컬 Caffeine을 사용
 
-### 🔌 왜 WebSocket(STOMP)을 선택했나?
+### 🔌 왜 WebSocket을 선택했나?
 - **실시간성**: HTTP 폴링 대비 성능 최적화
 - **양방향 통신**: 채팅과 알림을 위한 서버 → 클라이언트 푸시
 - **연결 관리**: 하트비트와 재연결 로직으로 안정성 확보
@@ -413,13 +374,13 @@
 
 ## 🔗 관련 문서
 
-- [🚀 상세 기능 설명](./FEATURES.md)
+- [🚀 상세 기능 설명](./04_core-domains.md)
 - [🏗️ 아키텍처 가이드](./03_architecture.md)
-- [📊 성능 최적화](./05_optimizations.md)
-- [🧪 테스트 가이드](./07_testing.md)
-- [📦 배포 가이드](./08_deployment.md)
-- [📊 데이터베이스 설계](./09_database-design.md)
+- [📊 성능 최적화](./PERFORMANCE.md)
+- [🧪 테스트 가이드](./06_testing.md)
+- [📦 배포 가이드](./07_deployment.md)
+- [📊 데이터베이스 설계](./08_database-design.md)
 
 ---
 
-👉 다음 문서: [07. 테스트 전략](./07_testing.md)
+[다음 문서 · 06. 테스트 전략](./06_testing.md)

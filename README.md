@@ -53,7 +53,21 @@
 
 ## 🏗️ 아키텍처
 
-![아키텍처 다이어그램](./docs/다이어그램.png)
+2026년 12월 10일 백엔드를 EC2에서 Lightsail로 이전했다. 프론트엔드와 업로드 이미지는 각각의 S3 원본에서 제공하고, CloudFront는 API와 채팅 요청을 Lightsail로 보낸다.
+
+```mermaid
+flowchart LR
+    Browser["브라우저"] -->|"HTTPS / WSS"| CDN["CloudFront · byeolnight.com"]
+    CDN -->|"정적 파일"| Web["S3 · 프론트엔드"]
+    CDN -->|"업로드 이미지"| Images["S3 · 이미지"]
+    CDN -->|"API 및 /ws · origin.byeolnight.com:80"| Nginx
+    subgraph Lightsail["Lightsail · us-east-1 · 2GB"]
+        Nginx --> App["Spring Boot 앱"]
+        App --> Config["Config Server"]
+        App --> MySQL
+        App --> Redis
+    end
+```
 
 ### 계층별 구성
 
@@ -62,7 +76,7 @@
 - S3 정적 호스팅 + CloudFront CDN
 - GitHub Actions 자동 배포
 
-**백엔드 (EC2 + Docker):**
+**백엔드 애플리케이션**
 - Spring Boot 4.0.10 (REST API 및 Config Server)
 - Spring Security 7.0.9 (JWT + OAuth2)
 - Spring Cloud 2025.1.5 (Config Client와 Server 5.0.7)
@@ -76,7 +90,7 @@
 - S3: 프론트엔드 빌드 파일 + 사용자 업로드 이미지
 - CloudFront: 글로벌 CDN (프론트엔드 + 이미지 + API 프록시)
 - Route 53: DNS 관리
-- EC2: 백엔드 API 서버
+- Lightsail은 버지니아 북부의 Ubuntu 24.04 서버다. 월 $12 플랜(2GB RAM, SSD 60GB, 공인 IPv4)으로 상시 가동하도록 전환했다. 이전 EC2의 디스크와 고정 IP는 복구용으로 보관 중이며, 해제 후 예상 절감액은 월 $4.80이다. [운영 전환·검증 및 비용 산정](./docs/07_deployment.md)
 
 **외부 연동:**
 - OAuth2 Provider (Google, Kakao, Naver)
@@ -98,7 +112,7 @@
 - **하이브리드 캐싱 (로컬 인메모리)**: 70개 도시 Proactive + On-Demand. Redis를 도입했다가 오버엔지니어링으로 판단해 로컬 캐시로 전환 — 단일 서버 환경에 맞춘 의도적 단순화 ([상세](./docs/13_weather-caching-evolution.md), k6 부하테스트 검증)
 - **날씨 장애 격리**: 수집 실패 시 기존 정상 캐시를 덮어쓰지 않고 1초 후 1회 재시도. `FRESH`/`STALE`/`UNAVAILABLE` 상태와 마지막 성공 시각을 API·화면에 노출
 
-#### k6 부하테스트 결과 (별도 EC2에서 실행)
+#### 이전 EC2 환경의 k6 부하테스트 결과
 
 | API | 총 요청 | 평균 | p(95) | Actuator 캐시 검증 | 초당 처리량 |
 |-----|---------|------|-------|------------------|-----------|
@@ -123,7 +137,7 @@
 
 ### 🛠️ 개발 인프라
 - **Spring Cloud Config**: Private Git 저장소 기반 중앙 설정 관리 + 암호화
-- **GitHub Actions**: 자동 배포 (프론트엔드 → S3, 백엔드 → EC2)
+- GitHub Actions가 프론트엔드 빌드를 S3에 업로드하고, 백엔드는 SSH로 배포 서버의 Docker Compose를 갱신한다.
 - **Swagger UI**: 자동 API 문서화
 - **Docker Compose**: 백엔드 컨테이너 관리
 
@@ -138,7 +152,7 @@
     
          ↓ (deploy.sh가 서버에 동기화)
 
-[EC2 Docker]
+[백엔드 서버 / Docker Compose]
 ├── config-server (port 8888)  →  마운트한 configs 디렉터리에서 설정 읽기
 └── app (port 8080)            →  Config Server에서 설정 주입
 ```
@@ -175,6 +189,7 @@ OAuth 제공자 로그인, AWS 연동, 운영 배포는 이 로컬 검증 범위
 - [🎯 핵심 도메인별 구조](./docs/04_core-domains.md)
 
 ### 기술 상세
+- [배포 환경·비용 및 이전 검증](./docs/07_deployment.md)
 - [🔧 초기 기술 선택 배경](./docs/05_tech-stack.md)
 - [📊 성능 최적화 전략](./docs/PERFORMANCE.md)
 - [🌤️ 날씨 캐싱 시스템 개선 여정](./docs/13_weather-caching-evolution.md)

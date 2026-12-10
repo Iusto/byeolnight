@@ -22,7 +22,7 @@
 
 ### 배포 전후 확인
 
-1. EC2에서 AMSAT 접속 및 ISS 포함 여부 확인:
+1. 배포 대상 백엔드 서버에서 AMSAT 응답에 ISS 궤도 데이터가 있는지 확인한다.
 
 ```bash
 curl -fSL --connect-timeout 5 --max-time 10 \
@@ -35,7 +35,7 @@ curl -fSL --connect-timeout 5 --max-time 10 \
 4. 이후 컨테이너 재생성 시 `ISS TLE 디스크 캐시 복원 완료` 로그를 확인한다.
 
 검증: `TleFetchServiceTest`에서 공급원 전환, 파일 복원, 재시도 제한, HTTP 오류 공급원 중단,
-유효기간 만료와 비정상 응답을 검증한다. 실제 EC2의 AMSAT 연결 가능 여부는 별도 운영 확인이 필요하다.
+유효기간 만료와 비정상 응답을 검증한다. AMSAT 연결 가능 여부는 배포 대상 서버에서 별도로 확인한다.
 
 ---
 
