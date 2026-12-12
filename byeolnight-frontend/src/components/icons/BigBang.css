@@ -1,0 +1,28 @@
+@keyframes big-bang-expand {
+  0% {
+    transform: scale(.08);
+    opacity: 0;
+  }
+  18% {
+    opacity: .95;
+  }
+  83% {
+    opacity: .8;
+  }
+  100% {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .big-bang-wave {
+    transform-box: view-box;
+    transform-origin: 33% 63%;
+    animation: big-bang-expand 4.8s ease-out infinite;
+  }
+
+  .icon-container .big-bang-wave {
+    animation: none;
+  }
+}

@@ -1,134 +1,37 @@
-import React from 'react';
+import { useId } from 'react';
+import IconArtwork, { type ArtworkProps } from './IconArtwork';
 
-interface IconProps {
-  className?: string;
-  size?: number;
-}
+export default function RedGiant(props: ArtworkProps) {
+  const id = useId();
 
-export default function RedGiant({ className = "", size = 100 }: IconProps) {
   return (
-    <svg className={className} width={size} height={size} viewBox="0 0 100 100" fill="none">
+    <IconArtwork {...props}>
       <defs>
-        <radialGradient id="redGiantCore" cx="40%" cy="30%" r="80%">
-          <stop offset="0%" stopColor="#FFEB3B" />
-          <stop offset="20%" stopColor="#FF9800" />
-          <stop offset="50%" stopColor="#FF5722" />
-          <stop offset="80%" stopColor="#D32F2F" />
-          <stop offset="100%" stopColor="#B71C1C" />
+        <radialGradient id={`${id}-surface`} cx=".37" cy=".34" r=".72">
+          <stop stopColor="#FFD182" />
+          <stop offset=".38" stopColor="#F78A49" />
+          <stop offset=".72" stopColor="#DA4C40" />
+          <stop offset="1" stopColor="#8A2944" />
         </radialGradient>
-        <radialGradient id="redGiantFlare1" cx="50%" cy="50%" r="60%">
-          <stop offset="0%" stopColor="#FFEB3B" opacity="0.8" />
-          <stop offset="50%" stopColor="#FF9800" opacity="0.6" />
-          <stop offset="100%" stopColor="#FF5722" opacity="0.3" />
-        </radialGradient>
-        <radialGradient id="redGiantFlare2" cx="50%" cy="50%" r="80%">
-          <stop offset="0%" stopColor="#FF5722" opacity="0.6" />
-          <stop offset="50%" stopColor="#D32F2F" opacity="0.4" />
-          <stop offset="100%" stopColor="#B71C1C" opacity="0.2" />
-        </radialGradient>
-        <filter id="redGiantGlow">
-          <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
-          <feMerge> 
-            <feMergeNode in="coloredBlur"/>
-            <feMergeNode in="SourceGraphic"/>
-          </feMerge>
-        </filter>
-        <filter id="flameFlicker">
-          <feTurbulence baseFrequency="0.9" numOctaves="4" result="noise" seed="1"/>
-          <feDisplacementMap in="SourceGraphic" in2="noise" scale="3"/>
-        </filter>
+        <linearGradient id={`${id}-flare`} x1="0" y1="1" x2="1" y2="0">
+          <stop stopColor="#B64147" />
+          <stop offset=".5" stopColor="#FF8248" />
+          <stop offset="1" stopColor="#FFE09D" />
+        </linearGradient>
       </defs>
-      
-      {/* 외부 플라즈마 층 */}
-      <circle 
-        cx="50" 
-        cy="50" 
-        r="45" 
-        fill="url(#redGiantFlare2)" 
-        className="animate-pulse"
-        style={{ animationDuration: '3s' }}
-      />
-      
-      {/* 중간 대류층 */}
-      <circle 
-        cx="50" 
-        cy="50" 
-        r="35" 
-        fill="url(#redGiantFlare1)" 
-        className="animate-pulse"
-        style={{ animationDuration: '2s', animationDelay: '0.5s' }}
-      />
-      
-      {/* 적색거성 본체 */}
-      <circle 
-        cx="50" 
-        cy="50" 
-        r="25" 
-        fill="url(#redGiantCore)" 
-        filter="url(#redGiantGlow)"
-        className="animate-pulse"
-        style={{ animationDuration: '1.5s' }}
-      />
-      
-      {/* 표면 대류 셀들 (이글거리는 효과) */}
-      <g className="animate-pulse" style={{ animationDuration: '1s' }}>
-        <circle cx="40" cy="35" r="3" fill="#FFEB3B" opacity="0.8" filter="url(#flameFlicker)" />
-        <circle cx="60" cy="40" r="2.5" fill="#FF9800" opacity="0.7" filter="url(#flameFlicker)" />
-        <circle cx="45" cy="60" r="3.5" fill="#FF5722" opacity="0.9" filter="url(#flameFlicker)" />
-        <circle cx="65" cy="65" r="2" fill="#FFEB3B" opacity="0.6" filter="url(#flameFlicker)" />
-        <circle cx="35" cy="55" r="2.8" fill="#FF9800" opacity="0.8" filter="url(#flameFlicker)" />
-      </g>
-      
-      {/* 태양풍과 질량 손실 */}
-      <g className="animate-pulse" style={{ animationDuration: '2.5s' }} opacity="0.6">
-        <path d="M50 25 Q45 15 40 10" stroke="#FF9800" strokeWidth="2" fill="none" />
-        <path d="M50 25 Q55 15 60 10" stroke="#FF5722" strokeWidth="2" fill="none" />
-        <path d="M75 50 Q85 45 90 40" stroke="#FF9800" strokeWidth="2" fill="none" />
-        <path d="M75 50 Q85 55 90 60" stroke="#FF5722" strokeWidth="2" fill="none" />
-        <path d="M50 75 Q45 85 40 90" stroke="#FF9800" strokeWidth="2" fill="none" />
-        <path d="M50 75 Q55 85 60 90" stroke="#FF5722" strokeWidth="2" fill="none" />
-        <path d="M25 50 Q15 45 10 40" stroke="#FF9800" strokeWidth="2" fill="none" />
-        <path d="M25 50 Q15 55 10 60" stroke="#FF5722" strokeWidth="2" fill="none" />
-      </g>
-      
-      {/* 코로나 방출 */}
-      <g className="animate-ping">
-        <circle cx="30" cy="20" r="1" fill="#FFEB3B" />
-        <circle cx="70" cy="25" r="0.8" fill="#FF9800" />
-        <circle cx="80" cy="70" r="1.2" fill="#FF5722" />
-        <circle cx="20" cy="75" r="0.9" fill="#FFEB3B" />
-        <circle cx="25" cy="30" r="0.7" fill="#FF9800" />
-        <circle cx="75" cy="80" r="1.1" fill="#FF5722" />
-      </g>
-      
-      {/* 헬륨 플래시 효과 */}
-      <circle 
-        cx="50" 
-        cy="50" 
-        r="30" 
-        fill="none" 
-        stroke="#FFEB3B" 
-        strokeWidth="1" 
-        opacity="0.4"
-        className="animate-ping"
-        style={{ animationDuration: '4s' }}
-      />
-      <circle 
-        cx="50" 
-        cy="50" 
-        r="40" 
-        fill="none" 
-        stroke="#FF5722" 
-        strokeWidth="0.5" 
-        opacity="0.3"
-        className="animate-ping"
-        style={{ animationDuration: '5s', animationDelay: '1s' }}
-      />
-      
-      {/* 별의 분류 표시 */}
-      <text x="50" y="95" textAnchor="middle" fill="#FF5722" fontSize="6" opacity="0.8">
-        Class M Giant
-      </text>
-    </svg>
+
+      {/* 표면 위에서 갈라지며 길게 솟는 홍염 */}
+      <path fill={`url(#${id}-flare)`}
+        d="M33 34C44 27 48 24 50 17Q51 23 49 27C62 21 62 9 76 5
+           C68 12 70 18 77 16Q85 14 87 8C90 21 75 27 77 33Q85 33 90 26
+           C87 39 78 44 69 49L49 42Z" />
+      <path d="M54 31C67 26 70 20 70 15Q68 24 64 28Q75 26 81 20C75 31 70 35 62 37Z" fill="#FFC07A" />
+      <path d="M77 37Q88 35 93 28M52 20Q54 14 59 11" stroke="#FF9C6F" strokeWidth="1.6" strokeLinecap="round" />
+      <circle cx="45" cy="56" r="34.5" fill={`url(#${id}-surface)`} stroke="#F28A65" strokeWidth="1.5" />
+      <path d="M15 50C18 39 29 28 41 26C34 29 35 34 28 37C22 40 21 46 15 50Z" fill="#FFC37C" />
+      <path d="M26 57C34 52 36 55 40 51M41 42C49 38 52 43 56 38M34 66C40 64 41 69 48 65" stroke="#FFBC75" strokeWidth="2.6" strokeLinecap="round" opacity=".84" />
+      <path d="M19 71C26 76 31 73 35 77C40 82 49 83 57 79C63 77 68 77 73 69C66 85 51 91 38 88C28 86 22 79 19 71Z" fill="#9C3544" />
+      <path d="M12 66Q9 63 8 59M21 78Q14 75 12 71" stroke="#FF9860" strokeWidth="2.2" strokeLinecap="round" />
+    </IconArtwork>
   );
 }

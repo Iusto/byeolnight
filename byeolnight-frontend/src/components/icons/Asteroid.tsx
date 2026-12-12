@@ -1,47 +1,33 @@
-import React from 'react';
+import { useId } from 'react';
+import IconArtwork, { type ArtworkProps } from './IconArtwork';
 
-interface IconProps {
-  className?: string;
-  size?: number;
-}
+export default function Asteroid(props: ArtworkProps) {
+  const id = useId();
 
-export default function Asteroid({ className = "", size = 100 }: IconProps) {
-  const uniqueId = `asteroid-${Math.random().toString(36).substr(2, 9)}`;
-  
   return (
-    <svg className={className} width={size} height={size} viewBox="0 0 100 100" fill="none" style={{ display: 'block' }}>
+    <IconArtwork {...props}>
       <defs>
-        <radialGradient id={`asteroidGradient-${uniqueId}`} cx="40%" cy="30%" r="80%">
-          <stop offset="0%" stopColor="#8D6E63" />
-          <stop offset="50%" stopColor="#5D4037" />
-          <stop offset="100%" stopColor="#3E2723" />
-        </radialGradient>
-        <filter id={`asteroidGlow-${uniqueId}`}>
-          <feGaussianBlur stdDeviation="1" result="coloredBlur"/>
-          <feMerge> 
-            <feMergeNode in="coloredBlur"/>
-            <feMergeNode in="SourceGraphic"/>
-          </feMerge>
-        </filter>
+        <linearGradient id={id} x1="21" y1="18" x2="72" y2="84" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#F0CCA8" />
+          <stop offset=".36" stopColor="#C09278" />
+          <stop offset=".68" stopColor="#82675F" />
+          <stop offset="1" stopColor="#514D5C" />
+        </linearGradient>
       </defs>
-      
-      {/* 소행성 본체 */}
-      <path 
-        d="M25 45 Q30 20 50 25 Q70 30 75 50 Q70 70 50 75 Q30 70 25 45 Z" 
-        fill={`url(#asteroidGradient-${uniqueId})`}
-        filter={`url(#asteroidGlow-${uniqueId})`}
-      />
-      
-      {/* 크레이터들 */}
-      <circle cx="40" cy="35" r="3" fill="#3E2723" opacity="0.8" />
-      <circle cx="60" cy="50" r="2" fill="#3E2723" opacity="0.6" />
-      <circle cx="45" cy="60" r="1.5" fill="#3E2723" opacity="0.7" />
-      <circle cx="55" cy="40" r="1" fill="#3E2723" opacity="0.5" />
-      
-      {/* 표면 질감 */}
-      <circle cx="35" cy="50" r="0.5" fill="#6D4C41" opacity="0.8" />
-      <circle cx="65" cy="45" r="0.8" fill="#6D4C41" opacity="0.6" />
-      <circle cx="50" cy="35" r="0.6" fill="#6D4C41" opacity="0.7" />
-    </svg>
+
+      <path d="M13 49L20 33 37 21 49 18 61 24 73 25 80 39 83 51 77 67 61 78 44 83 31 76 18 68Z"
+        fill={`url(#${id})`} />
+      <path d="M13 49L20 33 37 21 49 18 44 28 28 34 22 48 18 58Z" fill="#EDD0AE" />
+      <path d="M49 18L61 24 73 25 67 33 52 29 44 28Z" fill="#CDA88F" />
+      <path d="M13 49L24 53 32 67 44 73 44 83 31 76 18 68Z" fill="#886F70" />
+      <path d="M61 78L70 60 83 51 77 67Z" fill="#655967" />
+      <path d="M29 41L33 35 42 33 48 38 47 45 42 50 33 49Z" fill="#785E58" />
+      <path d="M29 41L34 46 41 46 47 42 47 45 42 50 33 49Z" fill="#D8AD8F" />
+      <path d="M55 50L62 46 68 48 69 55 62 61 54 58Z" fill="#705A5B" />
+      <path d="M54 56L61 58 69 53 68 57 62 61 54 58Z" fill="#BD9785" />
+      <path d="M32 58L38 55 42 58 39 62 33 62Z" fill="#93756C" />
+      <path d="M76 16L80 12 86 14 85 20 80 22Z" fill="#B89C91" />
+      <path d="M14 76L19 77 19 81 15 83 12 80Z" fill="#A18B86" />
+    </IconArtwork>
   );
 }

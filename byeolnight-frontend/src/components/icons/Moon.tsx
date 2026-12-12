@@ -1,85 +1,30 @@
-import React from 'react';
+import { useId } from 'react';
+import IconArtwork, { type ArtworkProps } from './IconArtwork';
 
-interface IconProps {
-  className?: string;
-  size?: number;
-}
+export default function Moon(props: ArtworkProps) {
+  const id = useId();
 
-export default function Moon({ className = "", size = 100 }: IconProps) {
   return (
-  <svg className={className} width={size} height={size} viewBox="0 0 100 100" fill="none">
-    <defs>
-      <radialGradient id="moonGradient" cx="40%" cy="30%" r="80%">
-        <stop offset="0%" stopColor="#FAFAFA" />
-        <stop offset="30%" stopColor="#F5F5F5" />
-        <stop offset="60%" stopColor="#E0E0E0" />
-        <stop offset="100%" stopColor="#BDBDBD" />
-      </radialGradient>
-      <radialGradient id="moonGlow" cx="50%" cy="50%" r="90%">
-        <stop offset="0%" stopColor="transparent" />
-        <stop offset="70%" stopColor="transparent" />
-        <stop offset="100%" stopColor="#F5F5F5" opacity="0.6" />
-      </radialGradient>
-      <filter id="moonSoftGlow">
-        <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
-        <feMerge> 
-          <feMergeNode in="coloredBlur"/>
-          <feMergeNode in="SourceGraphic"/>
-        </feMerge>
-      </filter>
-    </defs>
-    
-    {/* 달 글로우 */}
-    <circle 
-      cx="50" 
-      cy="50" 
-      r="42" 
-      fill="url(#moonGlow)" 
-      filter="url(#moonSoftGlow)"
-      className="animate-pulse"
-      style={{ animationDuration: '6s' }}
-    />
-    
-    {/* 달 본체 */}
-    <circle 
-      cx="50" 
-      cy="50" 
-      r="35" 
-      fill="url(#moonGradient)"
-    />
-    
-    {/* 크레이터들 */}
-    <circle cx="40" cy="35" r="4" fill="#BDBDBD" opacity="0.8" />
-    <circle cx="38" cy="33" r="1.5" fill="#9E9E9E" opacity="0.6" />
-    
-    <circle cx="60" cy="45" r="3" fill="#BDBDBD" opacity="0.7" />
-    <circle cx="58" cy="43" r="1" fill="#9E9E9E" opacity="0.5" />
-    
-    <circle cx="45" cy="60" r="5" fill="#BDBDBD" opacity="0.9" />
-    <circle cx="43" cy="58" r="2" fill="#9E9E9E" opacity="0.7" />
-    <circle cx="47" cy="62" r="1" fill="#757575" opacity="0.6" />
-    
-    <circle cx="65" cy="30" r="2.5" fill="#BDBDBD" opacity="0.6" />
-    <circle cx="30" cy="55" r="2" fill="#BDBDBD" opacity="0.5" />
-    
-    {/* 바다 (Mare) */}
-    <ellipse cx="35" cy="45" rx="8" ry="6" fill="#9E9E9E" opacity="0.4" />
-    <ellipse cx="55" cy="55" rx="6" ry="4" fill="#9E9E9E" opacity="0.3" />
-    
-    {/* 달빛 반사 */}
-    <ellipse cx="45" cy="40" rx="12" ry="8" fill="#FFFFFF" opacity="0.3" />
-    
-    {/* 신비로운 별빛 효과 */}
-    <circle cx="25" cy="40" r="0.5" fill="#FFFFFF" className="animate-ping" />
-    <circle cx="75" cy="35" r="0.5" fill="#F5F5F5" className="animate-ping" style={{ animationDelay: '2s' }} />
-    <circle cx="70" cy="65" r="0.3" fill="#FFFFFF" className="animate-ping" style={{ animationDelay: '4s' }} />
-    <circle cx="30" cy="70" r="0.3" fill="#F5F5F5" className="animate-ping" style={{ animationDelay: '1s' }} />
-    
-    {/* 달 주변 먼지 */}
-    <circle cx="20" cy="50" r="0.8" fill="#E0E0E0" opacity="0.6" />
-    <circle cx="80" cy="50" r="0.6" fill="#E0E0E0" opacity="0.5" />
-    <circle cx="50" cy="15" r="0.4" fill="#F5F5F5" opacity="0.7" />
-    <circle cx="50" cy="85" r="0.4" fill="#F5F5F5" opacity="0.7" />
-  </svg>
-);
+    <IconArtwork {...props}>
+      <defs>
+        <linearGradient id={`${id}-silver`} x1="15" y1="23" x2="70" y2="87" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#FFF5DD" />
+          <stop offset=".46" stopColor="#DFE1E7" />
+          <stop offset="1" stopColor="#9CAACB" />
+        </linearGradient>
+        <radialGradient id={`${id}-night`} cx=".28" cy=".7" r=".8">
+          <stop stopColor="#7D88AD" stopOpacity=".55" />
+          <stop offset="1" stopColor="#67739C" stopOpacity=".06" />
+        </radialGradient>
+      </defs>
+      <circle cx="50" cy="50" r="39" fill={`url(#${id}-night)`} />
+      <path d="M57 10a40 40 0 1 0 30 57c-17 10-38 3-46-12-8-16-2-34 16-45Z" fill={`url(#${id}-silver)`} />
+      <path d="M55 11C35 19 28 39 35 56c7 16 26 24 47 16-16 16-42 12-54-3-15-18-12-49 27-58Z" fill="#EFF0E7" opacity=".32" />
+      <ellipse cx="28" cy="55" rx="7.5" ry="9" transform="rotate(-24 28 55)" fill="#9BA7C1" />
+      <path d="M22 54c0-5 3-8 6-8" stroke="#FAF3DE" strokeWidth="2.2" strokeLinecap="round" />
+      <ellipse cx="48" cy="78" rx="6" ry="3.5" transform="rotate(16 48 78)" fill="#939DB8" />
+      <circle cx="30" cy="34" r="3.1" fill="#ACB5CA" />
+      <path className="stella-art-glow" d="M75 19q1 7 7 8-6 1-7 8-1-7-7-8 6-1 7-8Z" fill="#F7ECCA" />
+    </IconArtwork>
+  );
 }
