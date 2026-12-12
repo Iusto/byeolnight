@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useCurrentLocation } from '../../hooks/useCurrentLocation';
-import { useIssObservation, useWeatherObservation } from '../../hooks/useWeatherData';
+import type { HomeObservation } from '../../hooks/useHomeObservation';
 import type { Post } from '../../types/post';
 
 interface TodaySpaceCardProps {
+  observation: HomeObservation;
   latestNews?: Post;
   latestCinema?: Post;
 }
@@ -54,38 +54,26 @@ function ScoreBar({ icon, label, score, maxScore }: ScoreBarProps) {
  * 홈에서 오늘 확인할 우주 정보를 한 번에 보여준다.
  * 날씨·ISS는 위치 기반 API를 사용하고, 뉴스·시네마는 홈이 이미 조회한 게시글을 재사용한다.
  */
-export default function TodaySpaceCard({ latestNews, latestCinema }: TodaySpaceCardProps) {
+export default function TodaySpaceCard({ observation, latestNews, latestCinema }: TodaySpaceCardProps) {
   const { t } = useTranslation();
   const {
-    coordinates,
     isLoading: locationLoading,
     messageKey: locationMessageKey,
     canRetry: canRetryLocation,
     retry: retryLocation,
-  } = useCurrentLocation();
-
-  const { data: weather, isLoading: weatherLoading, error: weatherError } =
-    useWeatherObservation(coordinates?.lat, coordinates?.lon);
-  const { data: iss, isLoading: issLoading, error: issError } =
-    useIssObservation(coordinates?.lat, coordinates?.lon);
+  } = observation.location;
+  const { data: weather, isLoading: weatherLoading, error: weatherError } = observation.weather;
+  const { data: iss, isLoading: issLoading, error: issError } = observation.iss;
 
   const scoreAvailable = weather?.dataStatus !== 'UNAVAILABLE' && weather?.observationScore != null;
   const quality = weather?.observationQuality ?? 'UNKNOWN';
   const directionKey = iss?.nextPassDirection ? directionI18nKeys[iss.nextPassDirection] : undefined;
 
   return (
-    <section className="relative overflow-hidden rounded-2xl border border-cyan-400/20 bg-gradient-to-br from-[#071124]/95 via-[#111632]/95 to-[#20143a]/95 text-white shadow-2xl shadow-cyan-950/30">
-      <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-violet-500/15 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-20 -left-12 h-52 w-52 rounded-full bg-cyan-500/10 blur-3xl" />
-
-      <div className="relative border-b border-white/10 px-5 py-4">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-cyan-300/70">
-              {t('weather.today_space_subtitle')}
-            </p>
-            <h2 className="mt-1 text-xl font-bold">🌌 {t('weather.today_space_title')}</h2>
-          </div>
+    <section id="today-space-details" tabIndex={-1} aria-labelledby="today-space-title" className="scroll-mt-20 overflow-hidden rounded-2xl border border-white/10 bg-[#10192b] text-white">
+      <div className="border-b border-white/10 px-5 py-4">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="today-space-title" className="text-xl font-bold">{t('weather.today_space_title')}</h2>
           {weather?.dataStatus === 'STALE' && (
             <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-1 text-[10px] text-amber-200">
               {t('weather.stale_badge')}
@@ -113,7 +101,7 @@ export default function TodaySpaceCard({ latestNews, latestCinema }: TodaySpaceC
         {locationLoading || weatherLoading ? (
           <div className="animate-pulse py-8 text-center">
             <div className="mb-3 text-4xl">🔭</div>
-            <p className="text-sm text-cyan-200/70">{t('weather.calculating_score')}</p>
+            <p className="text-sm text-cyan-200/70">{t('home.redesign.observationLoading')}</p>
           </div>
         ) : weatherError || !weather || weather.dataStatus === 'UNAVAILABLE' ? (
           <div className="rounded-xl border border-rose-400/20 bg-rose-400/10 p-4 text-sm text-rose-100">
@@ -139,7 +127,7 @@ export default function TodaySpaceCard({ latestNews, latestCinema }: TodaySpaceC
                 <p className="text-xs leading-relaxed text-slate-400">
                   {t('weather.score_basis')}
                 </p>
-                <p className="mt-2 truncate text-xs text-cyan-200/80">📍 {weather.location}</p>
+                <p className="mt-2 truncate text-xs text-cyan-200/80">📍 {locationMessageKey ? t('home.redesign.seoulBasis') : weather.location}</p>
               </div>
             </div>
 
