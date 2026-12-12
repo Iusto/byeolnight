@@ -1,78 +1,39 @@
-import React from 'react';
+import { useId } from 'react';
+import IconArtwork, { type ArtworkProps } from './IconArtwork';
 
-interface IconProps {
-  className?: string;
-  size?: number;
-}
+export default function Jupiter(props: ArtworkProps) {
+  const id = useId();
 
-export default function Jupiter({ className = "", size = 100 }: IconProps) {
   return (
-  <svg className={className} width={size} height={size} viewBox="0 0 100 100" fill="none">
-    <defs>
-      <radialGradient id="jupiterGradient" cx="50%" cy="30%" r="80%">
-        <stop offset="0%" stopColor="#FFF8E1" />
-        <stop offset="20%" stopColor="#FFECB3" />
-        <stop offset="40%" stopColor="#FFD54F" />
-        <stop offset="60%" stopColor="#FF8F00" />
-        <stop offset="80%" stopColor="#E65100" />
-        <stop offset="100%" stopColor="#BF360C" />
-      </radialGradient>
-      <radialGradient id="jupiterGlow" cx="50%" cy="50%" r="90%">
-        <stop offset="0%" stopColor="transparent" />
-        <stop offset="80%" stopColor="transparent" />
-        <stop offset="100%" stopColor="#FFD54F" opacity="0.3" />
-      </radialGradient>
-      <radialGradient id="redSpot" cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stopColor="#FF5722" />
-        <stop offset="100%" stopColor="#D32F2F" />
-      </radialGradient>
-    </defs>
-    
-    {/* 목성 글로우 */}
-    <circle 
-      cx="50" 
-      cy="50" 
-      r="42" 
-      fill="url(#jupiterGlow)" 
-      className="animate-pulse"
-      style={{ animationDuration: '3s' }}
-    />
-    
-    {/* 목성 본체 */}
-    <circle 
-      cx="50" 
-      cy="50" 
-      r="38" 
-      fill="url(#jupiterGradient)"
-      className="animate-bounce"
-      style={{ animationDuration: '8s' }}
-    />
-    
-    {/* 대기 띠들 */}
-    <ellipse cx="50" cy="35" rx="35" ry="3" fill="#E65100" opacity="0.6" />
-    <ellipse cx="50" cy="45" rx="36" ry="2" fill="#FF8F00" opacity="0.5" />
-    <ellipse cx="50" cy="55" rx="35" ry="2.5" fill="#FFD54F" opacity="0.4" />
-    <ellipse cx="50" cy="65" rx="33" ry="2" fill="#E65100" opacity="0.6" />
-    
-    {/* 대적점 */}
-    <ellipse 
-      cx="65" 
-      cy="50" 
-      rx="6" 
-      ry="4" 
-      fill="url(#redSpot)"
-      className="animate-pulse"
-      style={{ animationDuration: '2s' }}
-    />
-    
-    {/* 소용돌이 효과 */}
-    <circle cx="30" cy="40" r="2" fill="#FFECB3" opacity="0.7" />
-    <circle cx="70" cy="60" r="1.5" fill="#FFECB3" opacity="0.6" />
-    <circle cx="40" cy="65" r="1" fill="#FFF8E1" opacity="0.8" />
-    
-    {/* 반짝이는 점들 */}
-    <circle cx="25" cy="50" r="0.5" fill="#FFFFFF" className="animate-ping" />
-    <circle cx="75" cy="45" r="0.5" fill="#FFFFFF" className="animate-ping" style={{ animationDelay: '1.5s' }} />
-  </svg>
-);
+    <IconArtwork {...props}>
+      <defs>
+        <radialGradient id={`${id}-gas`} cx="31%" cy="25%" r="80%">
+          <stop stopColor="#FAE5BB" />
+          <stop offset=".5" stopColor="#DFB58B" />
+          <stop offset="1" stopColor="#8B695F" />
+        </radialGradient>
+        <linearGradient id={`${id}-shade`} x1="18" y1="29" x2="87" y2="69" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#4F374D" stopOpacity="0" />
+          <stop offset=".62" stopColor="#4F374D" stopOpacity="0" />
+          <stop offset="1" stopColor="#4F374D" stopOpacity=".48" />
+        </linearGradient>
+        <clipPath id={`${id}-limb`}><ellipse cx="50" cy="50" rx="42" ry="38" /></clipPath>
+      </defs>
+
+      <ellipse cx="50" cy="50" rx="42" ry="38" fill={`url(#${id}-gas)`} />
+      <g clipPath={`url(#${id}-limb)`}>
+        <path d="M7 22Q40 35 91 29L95 35Q41 44 7 29Z" fill="#B48476" />
+        <path d="M6 34C22 38 31 42 41 40C51 38 55 44 67 41Q81 40 94 36L95 44
+                 C83 48 73 50 61 48C49 46 47 51 37 47C29 44 19 48 5 41Z" fill="#AD705A" />
+        <path d="M6 43Q37 55 55 50C69 48 79 52 94 45L95 53Q51 63 6 51Z" fill="#F4DDB0" />
+        <path d="M4 55C21 59 35 62 49 58C61 54 68 63 77 58L94 54L94 64
+                 Q81 67 73 65C60 62 54 71 44 68Q22 68 4 62Z" fill="#B98364" />
+        <path d="M7 69Q44 80 91 69L87 77Q41 87 5 73Z" fill="#DDC2A0" />
+        <ellipse cx="62" cy="61" rx="14" ry="6.7" transform="rotate(-8 62 61)" fill="#F2C29B" />
+        <ellipse cx="62" cy="61" rx="10.6" ry="4.6" transform="rotate(-8 62 61)" fill="#B75748" />
+        <path d="M56 61Q61 57 67 60Q64 59 60 62Z" fill="#D98065" />
+        <ellipse cx="50" cy="50" rx="42" ry="38" fill={`url(#${id}-shade)`} />
+      </g>
+    </IconArtwork>
+  );
 }

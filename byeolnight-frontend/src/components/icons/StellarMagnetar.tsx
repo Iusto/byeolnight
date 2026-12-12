@@ -1,126 +1,37 @@
-import React from 'react';
+import { useId } from 'react';
+import IconArtwork, { type ArtworkProps } from './IconArtwork';
 
-interface IconProps {
-  className?: string;
-  size?: number;
+export default function StellarMagnetar(props: ArtworkProps) {
+  const id = useId();
+
+  return (
+    <IconArtwork {...props}>
+      <defs>
+        <linearGradient id={`${id}-field`} x1="0" y1="0" x2="1" y2="1">
+          <stop stopColor="#FFE4AE" />
+          <stop offset=".3" stopColor="#FF8A7E" />
+          <stop offset=".69" stopColor="#D6598C" />
+          <stop offset="1" stopColor="#F99C8D" />
+        </linearGradient>
+        <radialGradient id={`${id}-core`} cx=".38" cy=".3" r=".77">
+          <stop stopColor="#EDF6FF" />
+          <stop offset=".35" stopColor="#9CA5F5" />
+          <stop offset=".75" stopColor="#6261AD" />
+          <stop offset="1" stopColor="#38345E" />
+        </radialGradient>
+      </defs>
+
+      <g transform="rotate(-14 50 50)">
+        {/* 양쪽 극에서 시작해 맞은편 극으로 돌아오는 자기장 */}
+        <path d="M50 36C29 4 6 20 8 48C10 73 29 86 50 64C73 88 93 70 92 47C91 20 70 5 50 36Z"
+          stroke={`url(#${id}-field)`} strokeWidth="4.3" />
+        <path d="M50 36C33 16 20 28 21 48C22 66 34 75 50 64C66 76 80 65 79 48C77 28 66 18 50 36Z"
+          stroke="#DE7397" strokeWidth="2.3" />
+        <path d="M14 33Q11 39 12 46M86 60Q83 69 76 72" stroke="#FFCE9E" strokeWidth="2" strokeLinecap="round" />
+        <circle cx="50" cy="50" r="15" fill={`url(#${id}-core)`} stroke="#C4A8E6" strokeWidth="1.5" />
+        <path d="M48 36L53 35L48 45L54 44L49 54L50 47L44 48Z" fill="#FFEADA" />
+        <path className="stella-art-glow" d="M47 35L50 29L53 35ZM47 65L50 71L53 65Z" fill="#FFB195" />
+      </g>
+    </IconArtwork>
+  );
 }
-
-const StellarMagnetar = ({ className = "", size = 100 }: IconProps) => (
-  <svg className={className} width={size} height={size} viewBox="0 0 100 100" fill="none">
-    <defs>
-      <radialGradient id="magnetarCore" cx="50%" cy="50%" r="40%">
-        <stop offset="0%" stopColor="#FFFFFF" />
-        <stop offset="30%" stopColor="#E3F2FD" />
-        <stop offset="70%" stopColor="#1976D2" />
-        <stop offset="100%" stopColor="#0D47A1" />
-      </radialGradient>
-      <linearGradient id="magneticField1" x1="0%" y1="0%" x2="100%" y2="0%">
-        <stop offset="0%" stopColor="#FF1744" />
-        <stop offset="50%" stopColor="#FF5722" />
-        <stop offset="100%" stopColor="#FF9800" />
-      </linearGradient>
-      <linearGradient id="magneticField2" x1="0%" y1="100%" x2="100%" y2="0%">
-        <stop offset="0%" stopColor="#E91E63" />
-        <stop offset="50%" stopColor="#9C27B0" />
-        <stop offset="100%" stopColor="#673AB7" />
-      </linearGradient>
-      <filter id="magnetarGlow">
-        <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
-        <feMerge> 
-          <feMergeNode in="coloredBlur"/>
-          <feMergeNode in="SourceGraphic"/>
-        </feMerge>
-      </filter>
-    </defs>
-    
-    {/* 자기장 라인들 */}
-    <g className="animate-pulse" style={{ animationDuration: '3s' }}>
-      <path 
-        d="M20 30 Q50 10 80 30 Q50 50 20 30" 
-        fill="none" 
-        stroke="url(#magneticField1)" 
-        strokeWidth="3"
-        filter="url(#magnetarGlow)"
-      />
-      <path 
-        d="M20 70 Q50 90 80 70 Q50 50 20 70" 
-        fill="none" 
-        stroke="url(#magneticField1)" 
-        strokeWidth="3"
-        filter="url(#magnetarGlow)"
-      />
-      <path 
-        d="M30 20 Q10 50 30 80 Q50 50 30 20" 
-        fill="none" 
-        stroke="url(#magneticField2)" 
-        strokeWidth="2.5"
-        opacity="0.8"
-      />
-      <path 
-        d="M70 20 Q90 50 70 80 Q50 50 70 20" 
-        fill="none" 
-        stroke="url(#magneticField2)" 
-        strokeWidth="2.5"
-        opacity="0.8"
-      />
-    </g>
-    
-    {/* 중성자별 본체 */}
-    <circle 
-      cx="50" 
-      cy="50" 
-      r="15" 
-      fill="url(#magnetarCore)" 
-      filter="url(#magnetarGlow)"
-      className="animate-pulse"
-      style={{ animationDuration: '2s' }}
-    />
-    
-    {/* 자기장 극점들 */}
-    <g className="animate-spin" style={{ animationDuration: '10s', transformOrigin: '50px 50px' }}>
-      <circle cx="50" cy="30" r="2" fill="#FF1744" className="animate-ping" />
-      <circle cx="50" cy="70" r="2" fill="#FF1744" className="animate-ping" style={{ animationDelay: '1s' }} />
-      <circle cx="30" cy="50" r="1.5" fill="#E91E63" className="animate-ping" style={{ animationDelay: '2s' }} />
-      <circle cx="70" cy="50" r="1.5" fill="#E91E63" className="animate-ping" style={{ animationDelay: '3s' }} />
-    </g>
-    
-    {/* X선 방출 */}
-    <g className="animate-pulse" style={{ animationDuration: '1.5s' }}>
-      <line x1="50" y1="20" x2="50" y2="10" stroke="#FFFFFF" strokeWidth="2" opacity="0.8" />
-      <line x1="50" y1="80" x2="50" y2="90" stroke="#FFFFFF" strokeWidth="2" opacity="0.8" />
-      <line x1="20" y1="50" x2="10" y2="50" stroke="#FFFFFF" strokeWidth="2" opacity="0.8" />
-      <line x1="80" y1="50" x2="90" y2="50" stroke="#FFFFFF" strokeWidth="2" opacity="0.8" />
-    </g>
-    
-    {/* 자기장 강도 표시 */}
-    <circle 
-      cx="50" 
-      cy="50" 
-      r="25" 
-      fill="none" 
-      stroke="#FF5722" 
-      strokeWidth="0.5" 
-      opacity="0.4"
-      className="animate-ping"
-      style={{ animationDuration: '4s' }}
-    />
-    <circle 
-      cx="50" 
-      cy="50" 
-      r="35" 
-      fill="none" 
-      stroke="#9C27B0" 
-      strokeWidth="0.3" 
-      opacity="0.3"
-      className="animate-ping"
-      style={{ animationDuration: '5s', animationDelay: '1s' }}
-    />
-    
-    {/* 자기장 강도 텍스트 */}
-    <text x="50" y="95" textAnchor="middle" fill="#FF5722" fontSize="6" opacity="0.7">
-      10¹⁵ Gauss
-    </text>
-  </svg>
-);
-
-export default StellarMagnetar;

@@ -1,52 +1,28 @@
-import React from 'react';
+import { useId } from 'react';
+import IconArtwork, { type ArtworkProps } from './IconArtwork';
 
-interface IconProps {
-  className?: string;
-  size?: number;
-}
+export default function Star(props: ArtworkProps) {
+  const id = useId();
 
-export default function Star({ className = "", size = 100 }: IconProps) {
-  const uniqueId = `star-${Math.random().toString(36).substr(2, 9)}`;
-  
   return (
-  <svg className={className} width={size} height={size} viewBox="0 0 100 100" fill="none" style={{ display: 'block' }}>
-    <defs>
-      <radialGradient id={`starCore-${uniqueId}`} cx="50%" cy="50%" r="40%">
-        <stop offset="0%" stopColor="#FFFFFF" />
-        <stop offset="50%" stopColor="#FFEB3B" />
-        <stop offset="100%" stopColor="#FF9800" />
-      </radialGradient>
-      <radialGradient id={`starGlow-${uniqueId}`} cx="50%" cy="50%" r="80%">
-        <stop offset="0%" stopColor="transparent" />
-        <stop offset="60%" stopColor="transparent" />
-        <stop offset="100%" stopColor="#FFEB3B" opacity="0.3" />
-      </radialGradient>
-    </defs>
-    
-    {/* 별 글로우 */}
-    <circle 
-      cx="50" 
-      cy="50" 
-      r="40" 
-      fill={`url(#starGlow-${uniqueId})`}
-      className="animate-pulse"
-      style={{ animationDuration: '3s' }}
-    />
-    
-    {/* 별 모양 */}
-    <polygon 
-      points="50,15 55,35 75,35 60,50 65,70 50,60 35,70 40,50 25,35 45,35" 
-      fill={`url(#starCore-${uniqueId})`}
-    />
-    
-    {/* 중심 빛 */}
-    <circle cx="50" cy="50" r="8" fill="#FFFFFF" opacity="0.8" />
-    
-    {/* 십자 광선 */}
-    <line x1="50" y1="20" x2="50" y2="30" stroke="#FFFFFF" strokeWidth="2" opacity="0.6" />
-    <line x1="50" y1="70" x2="50" y2="80" stroke="#FFFFFF" strokeWidth="2" opacity="0.6" />
-    <line x1="20" y1="50" x2="30" y2="50" stroke="#FFFFFF" strokeWidth="2" opacity="0.6" />
-    <line x1="70" y1="50" x2="80" y2="50" stroke="#FFFFFF" strokeWidth="2" opacity="0.6" />
-  </svg>
+    <IconArtwork {...props}>
+      <defs>
+        <linearGradient id={`${id}-gold`} x1="25" y1="18" x2="72" y2="84" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#FFF1BC" />
+          <stop offset=".43" stopColor="#FFD075" />
+          <stop offset="1" stopColor="#C97A43" />
+        </linearGradient>
+        <radialGradient id={`${id}-gleam`}>
+          <stop stopColor="#FFFBE7" />
+          <stop offset=".34" stopColor="#FFE7A3" stopOpacity=".8" />
+          <stop offset="1" stopColor="#FFDA91" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <path d="M50 7 62 35 92 39 69 59 76 89 50 73 24 89 30 59 8 39 38 35Z" fill={`url(#${id}-gold)`} />
+      <path d="M50 7 50 49 38 35ZM8 39 50 49 30 59ZM50 49 50 73 24 89Z" fill="#FFF1B3" />
+      <path d="M50 49 62 35 92 39ZM50 49 69 59 76 89Z" fill="#E09A49" />
+      <path d="M50 7 52 45 62 35 50 49 27 80 47 49 13 40 49 46Z" fill="#FFF8CF" />
+      <circle className="stella-art-glow" cx="50" cy="48" r="14" fill={`url(#${id}-gleam)`} />
+    </IconArtwork>
   );
 }

@@ -1,80 +1,31 @@
-import React from 'react';
+import { useId } from 'react';
+import IconArtwork, { type ArtworkProps } from './IconArtwork';
 
-interface IconProps {
-  className?: string;
-  size?: number;
-}
+export default function Mercury(props: ArtworkProps) {
+  const id = useId();
 
-export default function Mercury({ className = "", size = 100 }: IconProps) {
   return (
-    <svg className={className} width={size} height={size} viewBox="0 0 100 100" fill="none">
-    <defs>
-      <radialGradient id="mercuryCore" cx="40%" cy="30%" r="70%">
-        <stop offset="0%" stopColor="#FFD54F" />
-        <stop offset="30%" stopColor="#FF8A65" />
-        <stop offset="60%" stopColor="#8D6E63" />
-        <stop offset="100%" stopColor="#3E2723" />
-      </radialGradient>
-      <radialGradient id="mercuryHeat" cx="60%" cy="40%" r="50%">
-        <stop offset="0%" stopColor="#FF6F00" opacity="0.8" />
-        <stop offset="50%" stopColor="#FF8F00" opacity="0.4" />
-        <stop offset="100%" stopColor="transparent" />
-      </radialGradient>
-      <filter id="mercuryGlow">
-        <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
-        <feMerge> 
-          <feMergeNode in="coloredBlur"/>
-          <feMergeNode in="SourceGraphic"/>
-        </feMerge>
-      </filter>
-    </defs>
-    
-    {/* 태양열 오라 */}
-    <circle 
-      cx="50" 
-      cy="50" 
-      r="42" 
-      fill="url(#mercuryHeat)" 
-      className="animate-pulse"
-      style={{ animationDuration: '2s' }}
-    />
-    
-    {/* 수성 본체 */}
-    <circle 
-      cx="50" 
-      cy="50" 
-      r="35" 
-      fill="url(#mercuryCore)" 
-      filter="url(#mercuryGlow)"
-    />
-    
-    {/* 대형 크레이터 */}
-    <ellipse cx="38" cy="32" rx="6" ry="4" fill="#3E2723" opacity="0.7" />
-    <ellipse cx="62" cy="58" rx="5" ry="3" fill="#3E2723" opacity="0.6" />
-    <ellipse cx="45" cy="65" rx="4" ry="2" fill="#3E2723" opacity="0.8" />
-    
-    {/* 작은 크레이터들 */}
-    <circle cx="30" cy="45" r="2" fill="#5D4037" opacity="0.5" />
-    <circle cx="70" cy="35" r="1.5" fill="#5D4037" opacity="0.6" />
-    <circle cx="55" cy="25" r="1" fill="#5D4037" opacity="0.4" />
-    <circle cx="25" cy="60" r="1.5" fill="#5D4037" opacity="0.7" />
-    
-    {/* 열기 파동 */}
-    <circle 
-      cx="50" 
-      cy="50" 
-      r="38" 
-      fill="none" 
-      stroke="#FF8F00" 
-      strokeWidth="0.5" 
-      opacity="0.3"
-      className="animate-ping"
-      style={{ animationDuration: '3s' }}
-    />
-    
-    {/* 표면 균열 */}
-    <path d="M35 40 Q45 35 55 40" stroke="#5D4037" strokeWidth="0.8" opacity="0.6" fill="none" />
-    <path d="M40 55 Q50 60 60 55" stroke="#5D4037" strokeWidth="0.6" opacity="0.5" fill="none" />
-    </svg>
+    <IconArtwork {...props}>
+      <defs>
+        <radialGradient id={id} cx="28%" cy="27%" r="79%">
+          <stop stopColor="#F1E2C7" />
+          <stop offset=".4" stopColor="#BAAD9F" />
+          <stop offset=".72" stopColor="#807A7E" />
+          <stop offset="1" stopColor="#403F52" />
+        </radialGradient>
+      </defs>
+
+      <circle cx="50" cy="50" r="36" fill={`url(#${id})`} />
+      <path d="M18 38A36 36 0 0 1 48 14C34 18 24 27 18 38Z" fill="#F5DDB8" />
+      <path d="M61 16A36 36 0 0 1 58 85C73 72 78 46 61 16Z" fill="#423F51" opacity=".56" />
+      <path d="M23 40C24 32 33 27 40 28C47 28 50 33 48 39C45 46 34 50 27 47C24 46 22 44 23 40Z"
+        fill="#817876" />
+      <path d="M24 41C26 49 42 46 48 36C48 43 38 51 29 49C25 48 23 45 24 41Z" fill="#E2CFB3" />
+      <path d="M49 59C50 53 58 50 63 52C68 54 67 60 63 64C58 69 49 67 49 59Z" fill="#625E68" />
+      <path d="M50 62C54 67 63 62 66 57C66 64 59 69 53 67Z" fill="#AE9D91" />
+      <ellipse cx="36" cy="62" rx="4.7" ry="3.7" transform="rotate(-19 36 62)" fill="#8A7F7E" />
+      <ellipse cx="57" cy="30" rx="3" ry="2.5" fill="#908283" />
+      <path d="M18 48l4 4 5 1m33-10 5-4 3-1" stroke="#DDD0BB" strokeWidth="1.4" strokeLinecap="round" opacity=".62" />
+    </IconArtwork>
   );
 }

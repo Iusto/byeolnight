@@ -1,71 +1,33 @@
-import React from 'react';
+import { useId } from 'react';
+import IconArtwork, { type ArtworkProps } from './IconArtwork';
 
-interface IconProps {
-  className?: string;
-  size?: number;
-}
+export default function AuroraNebula(props: ArtworkProps) {
+  const id = useId();
 
-export default function AuroraNebula({ className = "", size = 100 }: IconProps) {
   return (
-    <svg className={className} width={size} height={size} viewBox="0 0 100 100" fill="none">
+    <IconArtwork {...props}>
       <defs>
-        <linearGradient id="auroraGradient1" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#00FF87" />
-          <stop offset="25%" stopColor="#60EFFF" />
-          <stop offset="50%" stopColor="#FF6B9D" />
-          <stop offset="75%" stopColor="#C471ED" />
-          <stop offset="100%" stopColor="#F64F59" />
+        <linearGradient id={`${id}-curtain`} x1=".55" y1="0" x2=".42" y2="1">
+          <stop stopColor="#A07CE1" stopOpacity="0" />
+          <stop offset=".4" stopColor="#AA8BDD" stopOpacity=".68" />
+          <stop offset=".74" stopColor="#73C8A5" />
+          <stop offset="1" stopColor="#CCED9C" />
         </linearGradient>
-        <linearGradient id="auroraGradient2" x1="100%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#667eea" />
-          <stop offset="50%" stopColor="#764ba2" />
-          <stop offset="100%" stopColor="#f093fb" />
+        <linearGradient id={`${id}-fold`} x1="10" y1="48" x2="89" y2="51" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#7ECBC1" />
+          <stop offset=".35" stopColor="#D8EBA1" />
+          <stop offset=".55" stopColor="#97DBC3" />
+          <stop offset=".85" stopColor="#A596D9" />
+          <stop offset="1" stopColor="#CEADDF" />
         </linearGradient>
-        <filter id="auroraGlow">
-          <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
-          <feMerge> 
-            <feMergeNode in="coloredBlur"/>
-            <feMergeNode in="SourceGraphic"/>
-          </feMerge>
-        </filter>
       </defs>
-      
-      {/* 오로라 파동들 */}
-      <path 
-        d="M10 30 Q30 20 50 35 Q70 50 90 40" 
-        stroke="url(#auroraGradient1)" 
-        strokeWidth="8" 
-        fill="none"
-        filter="url(#auroraGlow)"
-        className="animate-pulse"
-        opacity="0.8"
-      />
-      <path 
-        d="M15 50 Q35 40 55 55 Q75 70 95 60" 
-        stroke="url(#auroraGradient2)" 
-        strokeWidth="6" 
-        fill="none"
-        filter="url(#auroraGlow)"
-        className="animate-pulse"
-        style={{ animationDelay: '1s' }}
-        opacity="0.7"
-      />
-      <path 
-        d="M5 70 Q25 60 45 75 Q65 90 85 80" 
-        stroke="url(#auroraGradient1)" 
-        strokeWidth="4" 
-        fill="none"
-        filter="url(#auroraGlow)"
-        className="animate-pulse"
-        style={{ animationDelay: '2s' }}
-        opacity="0.6"
-      />
-      
-      {/* 반짝이는 별들 */}
-      <circle cx="20" cy="25" r="1" fill="#FFFFFF" className="animate-ping" />
-      <circle cx="80" cy="35" r="0.8" fill="#FFFFFF" className="animate-ping" style={{ animationDelay: '0.5s' }} />
-      <circle cx="30" cy="80" r="1.2" fill="#FFFFFF" className="animate-ping" style={{ animationDelay: '1.5s' }} />
-      <circle cx="70" cy="75" r="0.6" fill="#FFFFFF" className="animate-ping" style={{ animationDelay: '2.5s' }} />
-    </svg>
+      <path d="M9 32c12 7 21-7 29-14l-4 32c-9 4-17 11-25 6Zm33-17c14 20 23 13 34 1l-3 38c-10 9-18 15-31 0Zm37 7 12-12-3 33-11 12Z" fill={`url(#${id}-curtain)`} opacity=".58" />
+      <path d="M9 27c8 13 17 11 25 4l9-9c8-6 15-4 19 5l-4 36c-4-8-9-9-16-4L28 69c-8 5-15 5-22-1Z" fill={`url(#${id}-curtain)`} />
+      <path d="M60 18c3 16 10 23 18 21 7-1 11-9 15-13l-5 31c-10 17-26 26-36 12Z" fill={`url(#${id}-curtain)`} />
+      <path d="M14 38 11 64m12-22-3 21m15-29-4 25m16-32-4 23m27-12-4 22m13-17-3 15" stroke="#B9E6BD" strokeWidth="1.3" strokeLinecap="round" opacity=".45" />
+      <path d="M6 66c8 6 15 3 22-2l12-9c8-6 15-4 20 2 5 7 7 11 15 8-9 8-16 5-22-2-4-5-7-6-14-1L26 72c-8 5-15 5-21-1Z" fill={`url(#${id}-fold)`} />
+      <path className="stella-art-glow" d="M46 75c8 4 16 3 24-1 8-5 14-11 20-23-2 14-8 23-17 28-11 6-21 5-27-4Z" fill={`url(#${id}-fold)`} />
+      <path d="M17 23h.1M42 84h.1M85 19h.1" stroke="#DDD9ED" strokeWidth="1.9" strokeLinecap="round" />
+    </IconArtwork>
   );
 }

@@ -72,7 +72,7 @@ const sizeClasses = {
 // 우주 아이콘 렌더링 함수
 const renderStellarIcon = (icon: StellaIconType, size: 'small' | 'medium' | 'large') => {
   const iconSize = size === 'small' ? 40 : size === 'medium' ? 80 : 112;
-  const iconClass = "relative z-10 filter drop-shadow-lg group-hover:drop-shadow-2xl transition-all duration-500 group-hover:scale-110";
+  const iconClass = "stella-shop-art relative z-10 filter drop-shadow-lg group-hover:drop-shadow-2xl transition-all duration-500 group-hover:scale-110";
   
   // iconUrl을 기반으로 동적으로 컴포넌트 선택
   const IconComponent = (StellarIcons as IconRegistry)[icon.iconUrl];

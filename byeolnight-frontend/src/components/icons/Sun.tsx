@@ -1,66 +1,32 @@
-import React from 'react';
+import { useId } from 'react';
+import IconArtwork, { type ArtworkProps } from './IconArtwork';
 
-interface IconProps {
-  className?: string;
-  size?: number;
-}
+export default function Sun(props: ArtworkProps) {
+  const id = useId();
 
-export default function Sun({ className = "", size = 100 }: IconProps) {
   return (
-  <svg className={className} width={size} height={size} viewBox="0 0 100 100" fill="none">
-    <defs>
-      <radialGradient id="sunCore" cx="50%" cy="50%" r="60%">
-        <stop offset="0%" stopColor="#FFFFFF" />
-        <stop offset="30%" stopColor="#FFEB3B" />
-        <stop offset="70%" stopColor="#FF9800" />
-        <stop offset="100%" stopColor="#FF5722" />
-      </radialGradient>
-      <radialGradient id="sunCorona" cx="50%" cy="50%" r="80%">
-        <stop offset="0%" stopColor="transparent" />
-        <stop offset="60%" stopColor="transparent" />
-        <stop offset="100%" stopColor="#FF9800" opacity="0.4" />
-      </radialGradient>
-    </defs>
-    
-    {/* 코로나 */}
-    <circle 
-      cx="50" 
-      cy="50" 
-      r="45" 
-      fill="url(#sunCorona)"
-      className="animate-pulse"
-      style={{ animationDuration: '2s' }}
-    />
-    
-    {/* 태양광선 */}
-    <g className="animate-spin" style={{ animationDuration: '20s', transformOrigin: '50px 50px' }}>
-      <line x1="50" y1="5" x2="50" y2="15" stroke="#FFEB3B" strokeWidth="3" />
-      <line x1="50" y1="85" x2="50" y2="95" stroke="#FFEB3B" strokeWidth="3" />
-      <line x1="5" y1="50" x2="15" y2="50" stroke="#FFEB3B" strokeWidth="3" />
-      <line x1="85" y1="50" x2="95" y2="50" stroke="#FFEB3B" strokeWidth="3" />
-      
-      <line x1="21.5" y1="21.5" x2="28.5" y2="28.5" stroke="#FF9800" strokeWidth="2" />
-      <line x1="78.5" y1="78.5" x2="71.5" y2="71.5" stroke="#FF9800" strokeWidth="2" />
-      <line x1="78.5" y1="21.5" x2="71.5" y2="28.5" stroke="#FF9800" strokeWidth="2" />
-      <line x1="21.5" y1="78.5" x2="28.5" y2="71.5" stroke="#FF9800" strokeWidth="2" />
-    </g>
-    
-    {/* 태양 본체 */}
-    <circle 
-      cx="50" 
-      cy="50" 
-      r="25" 
-      fill="url(#sunCore)"
-    />
-    
-    {/* 흑점들 */}
-    <circle cx="45" cy="45" r="2" fill="#FF5722" opacity="0.7" />
-    <circle cx="58" cy="52" r="1.5" fill="#FF5722" opacity="0.6" />
-    <circle cx="42" cy="58" r="1" fill="#FF5722" opacity="0.5" />
-    
-    {/* 플레어 */}
-    <ellipse cx="35" cy="35" rx="3" ry="1" fill="#FFFFFF" opacity="0.8" />
-    <ellipse cx="65" cy="40" rx="2" ry="1" fill="#FFFFFF" opacity="0.7" />
-  </svg>
-);
+    <IconArtwork {...props}>
+      <defs>
+        <radialGradient id={`${id}-surface`} cx=".33" cy=".29" r=".76">
+          <stop stopColor="#FFF3A7" />
+          <stop offset=".46" stopColor="#FFD06C" />
+          <stop offset=".8" stopColor="#F99B46" />
+          <stop offset="1" stopColor="#DD653D" />
+        </radialGradient>
+        <radialGradient id={`${id}-corona`}>
+          <stop offset=".48" stopColor="#F9AC56" stopOpacity=".65" />
+          <stop offset="1" stopColor="#EB784D" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle cx="50" cy="51" r="46" fill={`url(#${id}-corona)`} />
+      <path d="m50 3 3 13-3 4-3-4Zm29 10-6 13-4 1 1-5Zm16 25-13 5-4-1 2-4Zm0 27-15-1-3-4 5-1ZM79 88 68 77l-1-4 5 1ZM51 97l-4-14 3-4 4 4ZM21 88l5-14 5-1-1 6ZM4 63l15-5 4 2-3 4ZM6 34l15 3 2 5-5-1Zm16-22 11 9v6l-4-2Z" fill="#F3B564" />
+      <circle cx="50" cy="51" r="29" fill={`url(#${id}-surface)`} />
+      <path d="M26 43c5-12 13-18 23-18M28 47c2-4 4-7 7-9m27 28c4-2 7-5 9-9" stroke="#FFF0AC" strokeWidth="2" strokeLinecap="round" opacity=".75" />
+      <path d="M65 29c8-14 15-8 11 0-2 4-3 6-3 9" stroke="#FFB868" strokeWidth="3" strokeLinecap="round" />
+      <g className="stella-art-glow" fill="#CF733D">
+        <ellipse cx="38" cy="58" rx="3.5" ry="2.2" transform="rotate(-28 38 58)" />
+        <circle cx="42.8" cy="54" r="1.4" />
+      </g>
+    </IconArtwork>
+  );
 }

@@ -1,84 +1,38 @@
-import React from 'react';
+import { useId } from 'react';
+import IconArtwork, { type ArtworkProps } from './IconArtwork';
 
-interface IconProps {
-  className?: string;
-  size?: number;
-}
+export default function Rocket(props: ArtworkProps) {
+  const id = useId();
 
-export default function Rocket({ className = "", size = 100 }: IconProps) {
   return (
-  <svg className={className} width={size} height={size} viewBox="0 0 100 100" fill="none">
-    <defs>
-      <linearGradient id="rocketBody" x1="50%" y1="0%" x2="50%" y2="100%">
-        <stop offset="0%" stopColor="#E0E0E0" />
-        <stop offset="50%" stopColor="#BDBDBD" />
-        <stop offset="100%" stopColor="#757575" />
-      </linearGradient>
-      <radialGradient id="rocketWindow" cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stopColor="#81D4FA" />
-        <stop offset="100%" stopColor="#1976D2" />
-      </radialGradient>
-      <linearGradient id="flame" x1="50%" y1="0%" x2="50%" y2="100%">
-        <stop offset="0%" stopColor="#FF5722" />
-        <stop offset="50%" stopColor="#FF9800" />
-        <stop offset="100%" stopColor="#FFEB3B" />
-      </linearGradient>
-    </defs>
-    
-    {/* 로켓 화염 */}
-    <ellipse 
-      cx="50" 
-      cy="85" 
-      rx="8" 
-      ry="15" 
-      fill="url(#flame)"
-      className="animate-pulse"
-      style={{ animationDuration: '0.5s' }}
-    />
-    <ellipse 
-      cx="45" 
-      cy="88" 
-      rx="4" 
-      ry="10" 
-      fill="#FFEB3B"
-      className="animate-pulse"
-      style={{ animationDuration: '0.3s' }}
-    />
-    <ellipse 
-      cx="55" 
-      cy="88" 
-      rx="4" 
-      ry="10" 
-      fill="#FFEB3B"
-      className="animate-pulse"
-      style={{ animationDuration: '0.4s' }}
-    />
-    
-    {/* 로켓 본체 */}
-    <ellipse cx="50" cy="45" rx="12" ry="35" fill="url(#rocketBody)" />
-    
-    {/* 로켓 노즈콘 */}
-    <path d="M38 20 L50 10 L62 20 Z" fill="#FF5722" />
-    
-    {/* 창문 */}
-    <circle cx="50" cy="30" r="6" fill="url(#rocketWindow)" />
-    <circle cx="50" cy="30" r="4" fill="#FFFFFF" opacity="0.3" />
-    
-    {/* 날개 */}
-    <path d="M38 60 L30 75 L38 70 Z" fill="#757575" />
-    <path d="M62 60 L70 75 L62 70 Z" fill="#757575" />
-    
-    {/* 로켓 디테일 */}
-    <rect x="47" y="40" width="6" height="20" fill="#757575" />
-    <circle cx="50" cy="50" r="2" fill="#FF5722" />
-    
-    {/* 추진 노즐 */}
-    <rect x="45" y="70" width="10" height="8" fill="#424242" />
-    
-    {/* 연기 입자들 */}
-    <circle cx="45" cy="95" r="1" fill="#BDBDBD" opacity="0.6" className="animate-ping" />
-    <circle cx="55" cy="92" r="0.8" fill="#BDBDBD" opacity="0.5" className="animate-ping" style={{ animationDelay: '0.5s' }} />
-    <circle cx="50" cy="98" r="0.6" fill="#BDBDBD" opacity="0.7" className="animate-ping" style={{ animationDelay: '1s' }} />
-  </svg>
-);
+    <IconArtwork {...props}>
+      <defs>
+        <linearGradient id={`${id}-hull`} x1="33" y1="0" x2="66" y2="0" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#EBE8DA" />
+          <stop offset=".32" stopColor="#FCF6D9" />
+          <stop offset=".63" stopColor="#C1CDD8" />
+          <stop offset="1" stopColor="#70839C" />
+        </linearGradient>
+        <linearGradient id={`${id}-flame`} x2=".2" y2="1">
+          <stop stopColor="#FFF3B0" />
+          <stop offset=".55" stopColor="#FABB72" />
+          <stop offset="1" stopColor="#EC7868" stopOpacity=".58" />
+        </linearGradient>
+      </defs>
+      <g transform="rotate(27 50 49)">
+        <path className="stella-art-glow" d="M40 72q-1 12 7 20l1-7q2 8 4 12 7-13 7-25Z" fill={`url(#${id}-flame)`} />
+        <path d="m46 73 3 12 3-5 2 3 1-10Z" fill="#FFF7CC" />
+        <path d="M38 47Q21 59 23 78l16-10Zm24 0q16 12 15 31L61 68Z" fill="#D66C68" />
+        <path d="m27 72 9-14-1 8Zm41-8 6 8-8-4Z" fill="#F3A087" />
+        <path d="M50 5C37 18 30 37 33 55l5 14q12 6 24 0l5-14C70 37 63 18 50 5Z" fill={`url(#${id}-hull)`} />
+        <path d="M50 5C43 12 39 18 36 25q13-6 28 0C61 18 56 11 50 5Z" fill="#E78170" />
+        <path d="M49 10q-6 6-9 11l4-2 6-8Z" fill="#FFD2A3" />
+        <circle cx="50" cy="39" r="9.5" fill="#67758C" />
+        <circle cx="50" cy="39" r="6.5" fill="#72C8DC" />
+        <path d="M46 38q1-4 5-4" stroke="#E9F5D9" strokeWidth="2" strokeLinecap="round" />
+        <path d="m38 66 2 7q10 4 20 0l2-7q-12 4-24 0Z" fill="#576478" />
+        <path d="M48 57q2-5 4 0l1 12-3 7-3-7Z" fill="#D46A66" />
+      </g>
+    </IconArtwork>
+  );
 }

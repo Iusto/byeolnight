@@ -1,0 +1,19 @@
+@keyframes stella-art-glow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .65; }
+}
+
+@keyframes stella-art-drift {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.5px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stella-shop-art .stella-art-glow {
+    animation: stella-art-glow 4s ease-in-out infinite;
+  }
+
+  .stella-shop-art .stella-art-drift {
+    animation: stella-art-drift 6s ease-in-out infinite;
+  }
+}

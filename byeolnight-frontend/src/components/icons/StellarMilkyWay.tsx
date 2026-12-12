@@ -1,126 +1,44 @@
-import React from 'react';
+import { useId } from 'react';
+import IconArtwork, { type ArtworkProps } from './IconArtwork';
 
-interface IconProps {
-  className?: string;
-  size?: number;
+export default function StellarMilkyWay(props: ArtworkProps) {
+  const id = useId();
+
+  return (
+    <IconArtwork {...props}>
+      <defs>
+        <linearGradient id={`${id}-cloud`} x1="10" y1="85" x2="89" y2="15" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#6C79B5" stopOpacity=".2" />
+          <stop offset=".2" stopColor="#929DD5" />
+          <stop offset=".43" stopColor="#E7BBC0" />
+          <stop offset=".6" stopColor="#F4DEBA" />
+          <stop offset=".8" stopColor="#B3B2D6" />
+          <stop offset="1" stopColor="#637EBA" stopOpacity=".3" />
+        </linearGradient>
+        <linearGradient id={`${id}-dust`} x1="6" y1="87" x2="87" y2="12" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#58476B" stopOpacity="0" />
+          <stop offset=".4" stopColor="#705B7C" />
+          <stop offset=".74" stopColor="#8D7385" />
+          <stop offset="1" stopColor="#736992" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <g transform="translate(100 0) scale(-1 1)">
+        <path d="M4 92C3 84 11 68 17 62C19 53 26 53 28 44C39 37 36 32 49 30C60 29 62 17 72 16C80 15 87 5 94 3C92 14 89 21 91 28C84 36 80 41 77 50C67 64 58 62 53 72C44 79 40 80 35 87C24 88 15 96 4 94Z"
+          fill={`url(#${id}-cloud)`} opacity=".26" />
+        <path d="M5 90C10 73 17 71 23 58C33 48 28 44 41 37C49 28 59 31 67 22C74 19 77 9 90 5C86 14 91 17 86 24C83 37 75 38 72 49C63 60 54 56 50 67C38 78 35 76 27 86C18 89 13 92 5 94Z"
+          fill={`url(#${id}-cloud)`} />
+        <path d="M8 88C20 74 21 65 32 59C38 54 35 51 45 45C52 41 50 36 60 32C69 29 69 26 84 15C73 30 73 34 62 40C58 44 59 47 51 51C41 56 44 61 35 66C28 69 22 78 8 88Z"
+          fill={`url(#${id}-dust)`} />
+        <g strokeLinecap="round">
+          <path d="M12 80h.3m5-9h.3m7-5h.3m4-12h.3m7-8h.3m1-5h.3m10-2h.3m2-6h.3m10-9h.3m10-1h.3m4-7h.3m9-3h.3
+                   M21 83h.3m9-7h.3m2-6h.3m8-4h.3m4-7h.3m9-1h.3m5-9h.3m6-5h.3m7-8h.3m1-7h.3"
+            stroke="#FFF1DB" strokeWidth="2.4" />
+          <path d="M12 46h.2m8-17h.3m12-11h.3m47 46h.3m3 18h.3m-20 4h.3m-10-10h.3M88 41h.3"
+            stroke="#ACC2E7" strokeWidth="2.1" />
+        </g>
+        <path className="stella-art-glow" d="M59 34l1.6 4.4L65 40l-4.4 1.6L59 46l-1.6-4.4L53 40l4.4-1.6Z
+                 M30 60l1.1 3.2L34 64.5l-2.9 1.1L30 69l-1.1-3.4-3.2-1.1 3.2-1.3Z" fill="#FFF6D9" />
+      </g>
+    </IconArtwork>
+  );
 }
-
-const StellarMilkyWay = ({ className = "", size = 100 }: IconProps) => (
-  <svg className={className} width={size} height={size} viewBox="0 0 100 100" fill="none">
-    <defs>
-      <linearGradient id="galaxyArm1" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stopColor="#E1F5FE" />
-        <stop offset="30%" stopColor="#B3E5FC" />
-        <stop offset="60%" stopColor="#4FC3F7" />
-        <stop offset="100%" stopColor="#0277BD" />
-      </linearGradient>
-      <linearGradient id="galaxyArm2" x1="100%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stopColor="#F3E5F5" />
-        <stop offset="30%" stopColor="#CE93D8" />
-        <stop offset="60%" stopColor="#AB47BC" />
-        <stop offset="100%" stopColor="#7B1FA2" />
-      </linearGradient>
-      <radialGradient id="galaxyCore" cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stopColor="#FFF8E1" />
-        <stop offset="30%" stopColor="#FFECB3" />
-        <stop offset="70%" stopColor="#FFB74D" />
-        <stop offset="100%" stopColor="#E65100" />
-      </radialGradient>
-      <filter id="galaxyGlow">
-        <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
-        <feMerge> 
-          <feMergeNode in="coloredBlur"/>
-          <feMergeNode in="SourceGraphic"/>
-        </feMerge>
-      </filter>
-    </defs>
-    
-    {/* 은하 나선팔들 */}
-    <g className="animate-spin" style={{ animationDuration: '30s', transformOrigin: '50px 50px' }}>
-      <path 
-        d="M50 20 Q70 30 80 50 Q70 70 50 80 Q30 70 20 50 Q30 30 50 20" 
-        fill="none" 
-        stroke="url(#galaxyArm1)" 
-        strokeWidth="8"
-        filter="url(#galaxyGlow)"
-        opacity="0.7"
-      />
-      <path 
-        d="M50 25 Q65 35 75 50 Q65 65 50 75 Q35 65 25 50 Q35 35 50 25" 
-        fill="none" 
-        stroke="url(#galaxyArm2)" 
-        strokeWidth="6"
-        opacity="0.6"
-      />
-    </g>
-    
-    {/* 반대 방향 나선팔 */}
-    <g className="animate-spin" style={{ animationDuration: '25s', animationDirection: 'reverse', transformOrigin: '50px 50px' }}>
-      <path 
-        d="M20 30 Q40 20 60 30 Q80 40 70 60 Q60 80 40 70 Q20 60 30 40 Q20 30 20 30" 
-        fill="none" 
-        stroke="url(#galaxyArm1)" 
-        strokeWidth="5"
-        opacity="0.5"
-      />
-      <path 
-        d="M80 70 Q60 80 40 70 Q20 60 30 40 Q40 20 60 30 Q80 40 70 60 Q80 70 80 70" 
-        fill="none" 
-        stroke="url(#galaxyArm2)" 
-        strokeWidth="4"
-        opacity="0.4"
-      />
-    </g>
-    
-    {/* 은하 중심 (초대질량 블랙홀) */}
-    <circle 
-      cx="50" 
-      cy="50" 
-      r="8" 
-      fill="url(#galaxyCore)" 
-      filter="url(#galaxyGlow)"
-      className="animate-pulse"
-      style={{ animationDuration: '3s' }}
-    />
-    
-    {/* 별들 */}
-    <g className="animate-pulse" style={{ animationDuration: '4s' }}>
-      <circle cx="35" cy="25" r="1" fill="#E1F5FE" />
-      <circle cx="65" cy="30" r="0.8" fill="#B3E5FC" />
-      <circle cx="75" cy="45" r="1.2" fill="#4FC3F7" />
-      <circle cx="70" cy="65" r="0.9" fill="#CE93D8" />
-      <circle cx="45" cy="75" r="1.1" fill="#AB47BC" />
-      <circle cx="25" cy="70" r="0.7" fill="#7B1FA2" />
-      <circle cx="20" cy="45" r="1" fill="#0277BD" />
-      <circle cx="30" cy="35" r="0.6" fill="#FFF8E1" />
-    </g>
-    
-    {/* 성간 먼지 구름 */}
-    <g className="animate-pulse" style={{ animationDuration: '6s' }} opacity="0.3">
-      <ellipse cx="40" cy="35" rx="8" ry="3" fill="#B3E5FC" transform="rotate(45 40 35)" />
-      <ellipse cx="60" cy="65" rx="6" ry="2" fill="#CE93D8" transform="rotate(-30 60 65)" />
-      <ellipse cx="25" cy="55" rx="5" ry="2" fill="#4FC3F7" transform="rotate(60 25 55)" />
-    </g>
-    
-    {/* 은하 헤일로 */}
-    <circle 
-      cx="50" 
-      cy="50" 
-      r="40" 
-      fill="none" 
-      stroke="#E1F5FE" 
-      strokeWidth="0.5" 
-      opacity="0.2"
-      className="animate-ping"
-      style={{ animationDuration: '8s' }}
-    />
-    
-    {/* 태양계 위치 표시 */}
-    <g className="animate-ping">
-      <circle cx="65" cy="40" r="1.5" fill="#FFEB3B" />
-      <text x="68" y="38" fill="#FFEB3B" fontSize="4">☉</text>
-    </g>
-  </svg>
-);
-
-export default StellarMilkyWay;
