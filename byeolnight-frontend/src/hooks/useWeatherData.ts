@@ -37,11 +37,12 @@ export interface IssData {
 export const useWeatherObservation = (latitude?: number, longitude?: number) => {
   return useQuery<WeatherData>({
     queryKey: ['weather', 'observation', latitude, longitude],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (latitude == null || longitude == null) {
         throw new Error('날씨 조회에 필요한 좌표가 없습니다.');
       }
       const response = await axios.get('/api/weather/observation', {
+        signal,
         params: { latitude, longitude },
         timeout: 10000,
       });

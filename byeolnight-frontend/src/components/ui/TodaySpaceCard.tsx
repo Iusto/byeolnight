@@ -172,6 +172,10 @@ export default function TodaySpaceCard({ latestNews, latestCinema }: TodaySpaceC
           </>
         )}
 
+        <Link to="/observatories" className="flex items-center justify-between rounded-xl border border-violet-400/30 bg-violet-400/10 px-4 py-3 text-sm font-semibold text-violet-100 hover:bg-violet-400/20">
+          {t('observatories.title')} <span aria-hidden="true">→</span>
+        </Link>
+
         <div className="rounded-xl border border-cyan-400/15 bg-cyan-400/[0.05] p-3.5">
           <div className="mb-2 flex items-center justify-between">
             <h3 className="text-sm font-bold text-cyan-100">🛰️ {t('weather.iss_next_observation')}</h3>

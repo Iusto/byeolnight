@@ -1,0 +1,134 @@
+[
+  {
+    "id": "nowon-cosmos",
+    "name": "노원천문우주과학관",
+    "region": "서울특별시",
+    "address": "서울특별시 노원구 동일로205길 13",
+    "latitude": 37.640811,
+    "longitude": 127.0654582,
+    "visitUrl": "https://www.nowoncosmos.or.kr/page/watch/watch02.html",
+    "coordinateSourceUrl": "https://smart.science.go.kr/scienceMuseum/area/view.action?museum_id=MU0000000044",
+    "verifiedAt": "2026-12-12"
+  },
+  {
+    "id": "anseong-machum",
+    "name": "안성맞춤천문과학관",
+    "region": "경기도",
+    "address": "경기도 안성시 보개면 남사당로 198-9",
+    "latitude": 37.0328,
+    "longitude": 127.3125,
+    "visitUrl": "https://www.anseong.go.kr/tourPortal/astro/contents.do?mId=0203000000",
+    "coordinateSourceUrl": "https://smart.science.go.kr/scienceMuseum/area/view.action?museum_id=MU0000000165",
+    "verifiedAt": "2026-12-12"
+  },
+  {
+    "id": "yeongwol-byeolmaro",
+    "name": "별마로천문대",
+    "region": "강원특별자치도",
+    "address": "강원특별자치도 영월군 영월읍 천문대길 397",
+    "latitude": 37.199055,
+    "longitude": 128.48613,
+    "visitUrl": "https://www.ywfmc.or.kr/contents.do?cid=3a9c9f8e78ed450d81491ba347ff0b0d",
+    "coordinateSourceUrl": "https://www.yw.go.kr/tour/selectTourCntntsWebView.do?key=561&tourNo=50&ctgry=2",
+    "verifiedAt": "2026-12-12"
+  },
+  {
+    "id": "hwacheon-jokyungchul",
+    "name": "화천조경철천문대",
+    "region": "강원특별자치도",
+    "address": "강원특별자치도 화천군 사내면 천문대길 431",
+    "latitude": 38.1185295017086,
+    "longitude": 127.433805239598,
+    "visitUrl": "https://tour.ihc.go.kr/tour/attraction/exhibition?contsSn=50",
+    "coordinateSourceUrl": "https://access.visitkorea.or.kr/ms/detail.do?cotId=04246e11-002a-4d59-87d6-40a92c5b1dd4",
+    "verifiedAt": "2026-12-12"
+  },
+  {
+    "id": "daejeon-citizen",
+    "name": "대전시민천문대",
+    "region": "대전광역시",
+    "address": "대전광역시 유성구 과학로 213-48",
+    "latitude": 36.3814915858352,
+    "longitude": 127.353596072197,
+    "visitUrl": "https://djstar.kr/theme/s007/index/info_01.php",
+    "coordinateSourceUrl": "https://access.visitkorea.or.kr/ms/detail.do?cotId=002e2379-76e9-48ce-b957-744078340991",
+    "verifiedAt": "2026-12-12"
+  },
+  {
+    "id": "chungju-goguryeo",
+    "name": "충주고구려천문과학관",
+    "region": "충청북도",
+    "address": "충청북도 충주시 중앙탑면 묘곡내동길 100",
+    "latitude": 37.0402656479817,
+    "longitude": 127.848385568015,
+    "visitUrl": "https://www.gogostar.kr/51",
+    "coordinateSourceUrl": "https://access.visitkorea.or.kr/ms/detail.do?cotId=e60cd63f-eda0-4ae5-a557-88ef48ae04bd",
+    "verifiedAt": "2026-12-12"
+  },
+  {
+    "id": "jeungpyeong-jwagusan",
+    "name": "좌구산천문대",
+    "region": "충청북도",
+    "address": "충청북도 증평군 증평읍 솟점말길 187",
+    "latitude": 36.7037026691592,
+    "longitude": 127.65309450801,
+    "visitUrl": "https://www.jp.go.kr/star/sub02_03_01.do",
+    "coordinateSourceUrl": "https://access.visitkorea.or.kr/ms/detail.do?cotId=a6abaf80-3fe7-4d5b-8211-1fe99a2e8d49",
+    "verifiedAt": "2026-12-12"
+  },
+  {
+    "id": "cheongyang-chilgapsan",
+    "name": "칠갑산천문대 스타파크",
+    "region": "충청남도",
+    "address": "충청남도 청양군 정산면 한티고개길 178-46",
+    "latitude": 36.433740069331584,
+    "longitude": 126.88986635601228,
+    "visitUrl": "https://www.cheongyang.go.kr/star/sub02_01.do",
+    "coordinateSourceUrl": "https://access.visitkorea.or.kr/ms/detail.do?cotId=480600b9-cb8e-4475-8980-a73538a42919",
+    "verifiedAt": "2026-12-12"
+  },
+  {
+    "id": "suncheon-bay",
+    "name": "순천만천문대",
+    "region": "전남광주통합특별시",
+    "address": "전남광주통합특별시 순천시 순천만길 513-25",
+    "latitude": 34.8856577,
+    "longitude": 127.5094862,
+    "visitUrl": "https://www.suncheon.go.kr/tour/tourist/0020/0005/",
+    "coordinateSourceUrl": "https://smart.science.go.kr/scienceMuseum/area/view.action?museum_id=MU0000000048",
+    "verifiedAt": "2026-12-12"
+  },
+  {
+    "id": "yeongcheon-bohyeonsan",
+    "name": "보현산천문과학관",
+    "region": "경상북도",
+    "address": "경상북도 영천시 화북면 별빛로 681-32",
+    "latitude": 36.1402591748159,
+    "longitude": 128.996468818275,
+    "visitUrl": "https://www.yc.go.kr/starsm/contents.do?mId=1303000000",
+    "coordinateSourceUrl": "https://access.visitkorea.or.kr/ms/detail.do?cotId=ff25b6e9-8276-42f1-afbb-1122ba289fbb",
+    "verifiedAt": "2026-12-12"
+  },
+  {
+    "id": "gimhae-observatory",
+    "name": "김해천문대",
+    "region": "경상남도",
+    "address": "경상남도 김해시 가야테마길 254",
+    "latitude": 35.25325639844285,
+    "longitude": 128.88775584486865,
+    "visitUrl": "https://astro.ghct.or.kr/content/program02_2",
+    "coordinateSourceUrl": "https://access.visitkorea.or.kr/ms/detail.do?cotId=61c2654b-bdd2-4e76-a4dc-48c3b405134e",
+    "verifiedAt": "2026-12-12"
+  },
+  {
+    "id": "jeju-starlight",
+    "name": "제주별빛누리공원",
+    "region": "제주특별자치도",
+    "address": "제주특별자치도 제주시 선돌목동길 60",
+    "latitude": 33.4445760546758,
+    "longitude": 126.54918614294459,
+    "visitUrl": "https://www.jejusi.go.kr/star/reserv/rsvInfo2.do",
+    "coordinateSourceUrl": "https://access.visitkorea.or.kr/ms/detail.do?cotId=e0b40f97-bf6e-48de-b9ca-b02a1a7dd269",
+    "verifiedAt": "2026-12-12"
+  }
+]

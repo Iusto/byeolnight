@@ -231,6 +231,7 @@ coverage/
 *.py,cover
 .hypothesis/
 .pytest_cache/
+__pycache__/
 junit.xml
 test-results/
 start-dev.bat

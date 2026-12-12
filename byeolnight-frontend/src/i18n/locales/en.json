@@ -1,4 +1,23 @@
 {
+  "observatories": {
+    "title": "Observatory map",
+    "intro": "Explore observatories in South Korea with verified locations and official visitor information. Check opening hours and reservations before visiting.",
+    "region": "Region",
+    "all": "All regions",
+    "count": "Listed observatories: {{count}}",
+    "list": "Observatory directory",
+    "choose": "Select an observatory on the map or in the directory to see visitor information and observing conditions.",
+    "map": "Observatory locations",
+    "tilesFailed": "The base map could not load. Use the directory to find addresses and directions.",
+    "official": "Official visitor information",
+    "directions": "Directions on Kakao Map",
+    "coordinates": "Location source",
+    "verified": "Information checked",
+    "weather": "Observing conditions here",
+    "report": "Suggest an observatory or report a change",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out"
+  },
   "nav": {
     "logo_full": "Starry Night",
     "logo_short": "StarNight",
