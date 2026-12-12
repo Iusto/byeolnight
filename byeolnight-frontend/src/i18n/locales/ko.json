@@ -108,6 +108,23 @@
     "no_notifications": "알림이 없습니다"
   },
   "home": {
+    "redesign": {
+      "postsUnavailable": "게시글을 불러올 수 없어요.",
+      "viewCount": "조회수",
+      "browsePhotos": "별 사진 둘러보기",
+      "observationDetails": "관측 상세",
+      "seoulBasis": "서울 기준",
+      "observationLoading": "관측 정보 확인 중",
+      "observationUnavailable": "관측 정보 없음",
+      "headingPopular": "인기 글",
+      "communityBoards": "게시판별 최근 글",
+      "noPopular": "아직 인기 글이 없어요.",
+      "galleryLink": "사진 전체 보기",
+      "noticesLink": "공지 전체 보기",
+      "allBoards": "전체 게시판",
+      "openChat": "실시간 채팅 열기",
+      "closeChat": "실시간 채팅 닫기"
+    },
     "bigtitle": "별 헤는 밤",
     "subtitle": "우주의 신비를 탐험하고, 지식을 나누며, 꿈을 향해 나아가는 커뮤니티",
     "login_prompt": "로그인하여 더 많은 기능을 이용해보세요",

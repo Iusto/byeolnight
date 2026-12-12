@@ -13,8 +13,9 @@ export const extractFirstImage = (content: string): string | null => {
   if (!content) return null;
   const imgMatches = [
     content.match(/<img[^>]+src=["']([^"']+)["'][^>]*>/i),
-    content.match(/!\[.*?\]\(([^)]+)\)/),
-    content.match(/https?:\/\/[^\s]+\.(jpg|jpeg|png|gif|webp)/i)
+    content.match(/!\[[^\]]*\]\(<([^>]+)>/),
+    content.match(/!\[[^\]]*\]\(([^\s)]+)(?:\s+["'][^\n]*?["'])?\)/),
+    content.match(/(https?:\/\/[^\s<>"']+?\.(?:jpe?g|png|gif|webp)(?:[?#][^\s<>"')]+)?)(?=[\s<>"')]|$)/i)
   ];
   
   for (const match of imgMatches) {

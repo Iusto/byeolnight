@@ -1,41 +1,76 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useAuth } from '../../contexts/AuthContext';
+import { Link } from 'react-router-dom';
+import type { HomeObservation } from '../../hooks/useHomeObservation';
+import type { Post } from '../../types/post';
+import { extractFirstImage } from '../../utils/formatters';
+import StarfieldBackground from '../common/StarfieldBackground';
 
-export default function HeroSection() {
-  const { user } = useAuth();
+interface HeroSectionProps {
+  photo?: Post;
+  observation: HomeObservation;
+}
+
+export default function HeroSection({ photo, observation }: HeroSectionProps) {
   const { t } = useTranslation();
+  const [failedImage, setFailedImage] = useState<string | null>(null);
+  const photoUrl = photo && extractFirstImage(photo.content);
+  const showPhoto = Boolean(photo && photoUrl && photoUrl !== failedImage);
+  const { location, weather } = observation;
+  const data = weather.data;
+  const region = location.messageKey ? t('home.redesign.seoulBasis') : data?.location;
+  const available = data && !weather.isError && data.dataStatus !== 'UNAVAILABLE' && data.observationScore != null;
+  let summary = t('home.redesign.observationUnavailable');
+  if (location.isLoading || weather.isLoading) {
+    summary = t('home.redesign.observationLoading');
+  } else if (available) {
+    summary = t(`weather.observation_quality.${data.observationQuality}`, { defaultValue: `${data.observationScore}/100` });
+  }
 
   return (
-    <div className="relative overflow-hidden bg-gradient-to-r from-purple-600/20 via-indigo-600/20 to-pink-600/20">
-      {/* 글로우 오브 */}
-      <div className="absolute top-5 right-5 sm:top-10 sm:right-10 w-16 h-16 sm:w-32 sm:h-32 bg-gradient-to-br from-purple-500/30 to-pink-500/30 rounded-full blur-2xl animate-pulse"></div>
-      <div className="absolute bottom-5 left-5 sm:bottom-10 sm:left-10 w-12 h-12 sm:w-24 sm:h-24 bg-gradient-to-br from-blue-500/20 to-cyan-500/20 rounded-full blur-xl animate-pulse" style={{ animationDelay: '1s' }}></div>
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 sm:w-[28rem] sm:h-[28rem] bg-gradient-to-br from-indigo-500/10 via-purple-500/10 to-transparent rounded-full blur-3xl animate-nebula-flow"></div>
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-20 text-center relative">
-        <div className="mb-2 sm:mb-8">
-          <div className="inline-block animate-float">
-            <span className="text-3xl sm:text-6xl md:text-8xl drop-shadow-[0_0_25px_rgba(168,85,247,0.6)]">🌌</span>
+    <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#111a2d] text-white">
+      <Link
+        to={showPhoto ? `/posts/${photo.id}` : '/posts?category=IMAGE&sort=recent#posts-section'}
+        className="group relative isolate flex min-h-[200px] items-end overflow-hidden bg-gradient-to-br from-[#302652] via-[#191d3c] to-[#0a1227] text-white hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-violet-300 sm:min-h-[290px] lg:min-h-[322px]"
+      >
+        {showPhoto ? (
+          <img
+            src={photoUrl}
+            alt=""
+            loading="eager"
+            onError={() => setFailedImage(photoUrl)}
+            className="absolute inset-0 -z-20 h-full w-full object-cover"
+          />
+        ) : (
+          <StarfieldBackground density={55} className="-z-20 motion-reduce:[&_*]:animate-none" />
+        )}
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-[#050817]/95 via-[#080c19]/30 to-transparent" />
+        <div className="flex w-full min-w-0 items-end justify-between gap-4 p-5 sm:p-8 lg:p-10">
+          <div className="min-w-0">
+            {showPhoto && <p className="mb-2 text-xs font-semibold text-violet-200">{t('home.star_gallery')}</p>}
+            <h1 className="line-clamp-2 break-words text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
+              {showPhoto ? photo.title : t('home.bigtitle')}
+            </h1>
+            <p className="mt-2 truncate text-sm text-slate-200 sm:text-base">
+              {showPhoto ? photo.writer : t('home.redesign.browsePhotos')}
+            </p>
           </div>
+          <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/50 bg-slate-950/40 text-lg text-white transition-colors group-hover:bg-white/20 sm:h-11 sm:w-11">↗</span>
         </div>
+      </Link>
 
-        <h1 className="text-3xl sm:text-5xl md:text-7xl font-extrabold mb-3 sm:mb-6 animate-fade-in px-2 tracking-tight">
-          <span className="bg-gradient-to-r from-purple-300 via-pink-200 to-blue-300 bg-clip-text text-transparent animate-aurora-dance drop-shadow-[0_0_30px_rgba(139,92,246,0.35)]">
-            {t('home.bigtitle')}
-          </span>
-        </h1>
-
-        <p className="text-sm sm:text-xl md:text-2xl text-slate-200/90 mobile-text mb-4 sm:mb-8 max-w-5xl mx-auto animate-fade-in-delay px-4">
-          {t('home.subtitle')}
-        </p>
-
-        <div className="inline-flex items-center gap-2 sm:gap-3 bg-gradient-to-r from-white/10 to-white/5 backdrop-blur-md px-4 py-2 sm:px-8 sm:py-4 rounded-full border border-white/20 shadow-2xl hover:shadow-glow transition-all duration-300 hover:scale-105 hover:border-purple-400/40 touch-target">
-          <span className="text-lg sm:text-2xl animate-bounce">{user ? '👋' : '✨'}</span>
-          <span className="text-white font-medium text-sm sm:text-base mobile-text">
-            {user ? `${user.nickname}${t('home.welcome')}` : t('home.login_prompt')}
-          </span>
+      <a
+        href="#today-space-details"
+        className="flex min-h-14 items-center justify-between gap-3 border-t border-white/10 px-4 py-3 text-slate-100 hover:bg-white/5 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-violet-300 sm:px-8 lg:px-10"
+      >
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 text-xs sm:text-sm">
+          <span className="font-semibold text-white">{t('weather.star_observation')}</span>
+          {region && <span className="break-words text-slate-300">{region}</span>}
+          <span className="font-semibold text-cyan-200">{summary}</span>
+          {available && data.dataStatus === 'STALE' && <span className="text-amber-200">{t('weather.stale_badge')}</span>}
         </div>
-      </div>
-    </div>
+        <span className="shrink-0 text-xs font-medium text-slate-200 sm:text-sm">{t('home.redesign.observationDetails')} <span aria-hidden="true">↓</span></span>
+      </a>
+    </section>
   );
 }

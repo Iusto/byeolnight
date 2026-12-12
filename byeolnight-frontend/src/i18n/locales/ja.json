@@ -106,6 +106,23 @@
     "no_notifications": "通知がありません"
   },
   "home": {
+    "redesign": {
+      "postsUnavailable": "投稿を読み込めませんでした。",
+      "viewCount": "閲覧数",
+      "browsePhotos": "星空の写真を見る",
+      "observationDetails": "観測の詳細",
+      "seoulBasis": "ソウル基準",
+      "observationLoading": "観測情報を確認中",
+      "observationUnavailable": "観測情報なし",
+      "headingPopular": "人気の投稿",
+      "communityBoards": "掲示板の新着投稿",
+      "noPopular": "人気の投稿はまだありません。",
+      "galleryLink": "写真をすべて見る",
+      "noticesLink": "お知らせをすべて見る",
+      "allBoards": "掲示板一覧",
+      "openChat": "チャットを開く",
+      "closeChat": "チャットを閉じる"
+    },
     "bigtitle": "星を数える夜",
     "subtitle": "宇宙の神秘を探索し、知識を共有し、夢に向かって進むコミュニティ",
     "login_prompt": "ログインしてより多くの機能をご利用ください",

@@ -1,39 +1,24 @@
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { UserIconDisplay } from '../user';
 import type { Post } from '../../types/post';
 
-interface PostCardProps {
-  post: Post;
-  showStats?: boolean;
-}
-
-export default function PostCard({ post, showStats = true }: PostCardProps) {
+export default function PostCard({ post, showDate = false }: { post: Post; showDate?: boolean }) {
+  const { t, i18n } = useTranslation();
+  const date = post.createdAt ?? post.updatedAt;
   return (
-    <div className="group bg-gradient-to-br from-white/10 to-white/20 hover:from-white/15 hover:to-white/25 rounded-xl p-3 sm:p-4 transition-all duration-300 border border-white/20 hover:border-purple-400/50 backdrop-blur-sm hover:shadow-glow hover:-translate-y-1">
-      <Link to={`/posts/${post.id}`} className="block">
-        <h3 className="font-bold mb-2 group-hover:text-purple-300 transition-colors line-clamp-2 text-xs sm:text-sm text-white mobile-text" style={{textShadow: '0 2px 4px rgba(0,0,0,0.8)', filter: 'brightness(1.1)'}}>
-          {post.title}
-        </h3>
-        {showStats && (
-          <div className="flex items-center justify-between text-xs text-white mobile-text-secondary group-hover:text-gray-300 transition-colors mobile-caption">
-            <span className="flex items-center gap-1 truncate">
-              <UserIconDisplay iconName={post.writerIcon} size="xsmall" />
-              <span className="truncate text-white mobile-text" style={{textShadow: '0 1px 2px rgba(0,0,0,0.8)', filter: 'brightness(1.1)'}}>{post.writer}</span>
-            </span>
-            <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
-              <span className="flex items-center gap-0.5 hover:text-blue-400 transition-colors">
-                <span>👁</span> {post.viewCount}
-              </span>
-              <span className="flex items-center gap-0.5 hover:text-green-400 transition-colors">
-                <span>💬</span> {post.commentCount || 0}
-              </span>
-              <span className="flex items-center gap-0.5 hover:text-red-400 transition-colors">
-                <span>❤️</span> {post.likeCount}
-              </span>
-            </div>
-          </div>
-        )}
-      </Link>
-    </div>
+    <Link to={`/posts/${post.id}`} className="group block rounded py-3 focus-visible:outline-indigo-300">
+      <span className="line-clamp-2 break-words text-sm font-semibold leading-relaxed text-slate-100 group-hover:text-indigo-200 sm:text-base">{post.title}</span>
+      <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400">
+        <span className="inline-flex min-w-0 items-center gap-1.5">
+          <UserIconDisplay iconName={post.writerIcon} size="xsmall" />
+          <span className="truncate">{post.writer}</span>
+        </span>
+        {showDate && date && <time dateTime={date}>{new Date(date).toLocaleDateString(i18n.language)}</time>}
+        <span>{t('post.comment')} {post.commentCount ?? 0}</span>
+        <span>{t('post.like')} {post.likeCount}</span>
+        <span>{t('home.redesign.viewCount')} {post.viewCount}</span>
+      </div>
+    </Link>
   );
 }

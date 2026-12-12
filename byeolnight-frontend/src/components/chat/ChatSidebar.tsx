@@ -11,6 +11,45 @@ import type { BanStatus } from './chatTypes';
 import { useChatConnection } from './useChatConnection';
 
 export default function ChatSidebar() {
+  const { t } = useTranslation();
+  const [desktop, setDesktop] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const visible = desktop || mobileOpen;
+  const [hasOpened, setHasOpened] = useState(visible);
+
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 1024px)');
+    const update = () => setDesktop(query.matches);
+    query.addEventListener('change', update);
+    update();
+    return () => query.removeEventListener('change', update);
+  }, []);
+
+  // 모바일은 첫 열기까지 연결을 미루고, 이후에는 접어도 대화와 입력 내용을 보존한다.
+  useEffect(() => {
+    if (visible) setHasOpened(true);
+  }, [visible]);
+
+  return (
+    <section aria-label={t('home.chat.realtime_chat')}>
+      <button
+        type="button"
+        aria-expanded={mobileOpen}
+        aria-controls="home-chat-panel"
+        onClick={() => setMobileOpen(open => !open)}
+        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#11192b] px-4 py-2.5 text-sm font-semibold text-slate-100 focus-visible:ring-2 focus-visible:ring-violet-300 lg:hidden"
+      >
+        {mobileOpen ? t('home.redesign.closeChat') : t('home.redesign.openChat')}
+        <span aria-hidden="true" className={`mr-1 size-2 border-b-2 border-r-2 border-violet-300 ${mobileOpen ? 'rotate-[225deg]' : 'rotate-45'}`} />
+      </button>
+      <div id="home-chat-panel" hidden={!visible} className="pt-2 lg:pt-0">
+        {(visible || hasOpened) && <ChatRoom visible={visible} />}
+      </div>
+    </section>
+  );
+}
+
+function ChatRoom({ visible }: { visible: boolean }) {
   const { user } = useContext(AuthContext);
   const { t } = useTranslation();
   const [input, setInput] = useState('');
@@ -182,13 +221,15 @@ export default function ChatSidebar() {
 
   // 스크롤 자동 이동
   const prevMessagesLength = useRef(messages.length);
+  const wasVisible = useRef(visible);
   useEffect(() => {
     const container = scrollContainerRef.current;
-    if (container && messages.length > prevMessagesLength.current) {
+    if (visible && container && (!wasVisible.current || messages.length > prevMessagesLength.current)) {
       container.scrollTop = container.scrollHeight;
     }
     prevMessagesLength.current = messages.length;
-  }, [messages]);
+    wasVisible.current = visible;
+  }, [messages, visible]);
 
   // 밴 타이머
   useEffect(() => {
@@ -281,7 +322,7 @@ export default function ChatSidebar() {
         onClose={() => setShowAdminDashboard(false)} 
       />
 
-      <div className="bg-[#1f2336]/70 backdrop-blur-md p-4 rounded-xl h-[600px] flex flex-col">
+      <div className="flex h-[min(68dvh,32rem)] flex-col rounded-xl border border-white/10 bg-[#11192b] p-4 lg:h-[600px]">
         <div className="flex items-center justify-between mb-2">
           <h3 className="text-lg font-semibold text-purple-300">💬 {t('home.chat.realtime_chat')}</h3>
           <div className="flex items-center gap-2">

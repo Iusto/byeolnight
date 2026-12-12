@@ -107,6 +107,23 @@
     "no_notifications": "No notifications"
   },
   "home": {
+    "redesign": {
+      "postsUnavailable": "Posts couldn’t be loaded.",
+      "viewCount": "Views",
+      "browsePhotos": "Browse night sky photos",
+      "observationDetails": "Observation details",
+      "seoulBasis": "Seoul area",
+      "observationLoading": "Checking conditions",
+      "observationUnavailable": "Observation data unavailable",
+      "headingPopular": "Popular posts",
+      "communityBoards": "Latest from the boards",
+      "noPopular": "No popular posts yet.",
+      "galleryLink": "All photos",
+      "noticesLink": "All notices",
+      "allBoards": "All boards",
+      "openChat": "Open live chat",
+      "closeChat": "Close live chat"
+    },
     "bigtitle": "Starry Night",
     "subtitle": "A community to explore the mysteries of the universe, share knowledge, and pursue dreams",
     "login_prompt": "Login to access more features",
