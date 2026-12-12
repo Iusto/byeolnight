@@ -14,16 +14,16 @@ fi
 install -d -m 0755 "$base"
 exec 9>"$base/.install.lock"
 flock -x 9
-# 검증된 네 파일이 바뀌었을 때만 새 설치본을 만든다.
-set -- audit.py sources.py catalog_check.py "$catalog"
-for file do test -s "$file"; done
-hashes=$(sha256sum "$@")
-version=$(printf '%s\n' "$hashes" | sha256sum | cut -d' ' -f1)
-release="$base/$version"
 stage=$(mktemp -d "$base/.stage.XXXXXX")
 trap 'rm -f "$stage/audit.py" "$stage/sources.py" "$stage/catalog_check.py" "$stage/observatories.json" "$stage/current"; rmdir "$stage"' EXIT
+install -m 0644 audit.py sources.py catalog_check.py "$catalog" "$stage/"
+# 실제로 설치할 복사본을 검증하고 같은 내용에는 같은 릴리스명을 사용한다.
+set -- audit.py sources.py catalog_check.py observatories.json
+for file do test -s "$stage/$file"; done
+hashes=$(cd "$stage" && sha256sum "$@")
+version=$(printf '%s\n' "$hashes" | sha256sum | cut -d' ' -f1)
+release="$base/$version"
 if [ ! -d "$release" ]; then
-    install -m 0644 "$@" "$stage/"
     chmod 0755 "$stage"
     mv -T "$stage" "$release"
     mkdir -m 0700 "$stage"
