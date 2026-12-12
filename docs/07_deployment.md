@@ -93,6 +93,42 @@ sudo install -o root -g root -m 0700 mysql-backup.sh /usr/local/sbin/byeolnight-
 
 MySQL을 복구할 때는 먼저 SQL 덤프를 격리한 DB에 복원해 검증한다. 데이터 디렉터리 압축본은 MySQL이 실행 중일 때 만들어지므로 체크섬이 맞더라도 파일 간 일관성이 보장되지 않는다.
 
+## 천문대 목록 월간 점검
+
+매월 5일 00:17 UTC(한국시간 09:17)에 Lightsail의 cron이 세 기관의 공개 목록을 읽는다. 첫 실행으로 출처별 비교 기준을 만들고, 다음 실행부터 새 항목·변경된 정보·목록에서 사라진 항목을 보고서에 기록한다. 운영자는 해당 시설의 공식 공지에서 일반 관람·이전·휴관·폐관 여부를 확인한 뒤 공개 여부를 결정한다. [한국천문연구원](https://astro.kasi.re.kr/learning/pageView/6388) · [한국천문우주과학관협회](https://kasma.kr/bbs/board.php?bo_table=brd5_2) · [전국과학관길라잡이](https://smart.science.go.kr/scienceMuseum/subject/list.action?code=1&museum_med_cd=470)
+
+결과는 서버에 보관하며 GitHub 인증키는 필요하지 않다. 출처 접속이나 목록 해석에 실패하면 해당 출처의 직전 정상 목록을 보존하므로 수집 오류만으로 시설이 폐관 처리되지 않는다.
+
+방문자용 지도는 로그인 없이 `/observatories`에서 볼 수 있다. 월간 점검은 공식 관람 안내 링크를 읽을 수 없거나, 안내 제목에서 휴관 등의 문구를 발견하거나, 관람 정보를 확인한 지 180일이 지난 시설을 보고한다. 운영자가 공식 안내와 위치를 확인한 항목만 [공개 시설 목록](../byeolnight-frontend/src/data/observatories.json)에 반영한다. 최초 설치 후에는 백엔드 배포가 끝날 때 `deploy.sh`가 같은 커밋의 점검 스크립트와 공개 목록을 서버에 함께 반영한다.
+
+### 최초 설치
+
+Lightsail의 Linux 체크아웃 루트에서 전용 계정과 보고서 디렉터리를 준비한다. 설치 스크립트는 파일이 달라지면 root 소유의 새 버전을 만들고, 준비가 끝나면 `/opt/byeolnight-observatory` 링크를 새 버전으로 전환한다.
+
+```sh
+getent passwd byeolnight-observatory >/dev/null || sudo useradd --system --user-group --no-create-home --home-dir /var/lib/byeolnight-observatory --shell /usr/sbin/nologin byeolnight-observatory
+sudo /bin/sh ops/observatories/sync-install.sh
+sudo install -d -o byeolnight-observatory -g byeolnight-observatory -m 0750 /var/lib/byeolnight-observatory
+```
+
+시스템 시간대가 UTC인 서버에서 월간 예약은 `/etc/cron.d/byeolnight-observatory`에 등록한다. 이 파일은 시간 필드 다음에 실행 계정을 적는다. 앞 절의 MySQL 예약은 `sudo crontab -l`로 확인한다.
+
+```sh
+sudo install -o root -g root -m 0644 /dev/stdin /etc/cron.d/byeolnight-observatory <<'CRON'
+17 0 5 * * byeolnight-observatory cd -P /opt/byeolnight-observatory && /usr/bin/python3 ./audit.py --state-dir /var/lib/byeolnight-observatory --catalog ./observatories.json
+CRON
+```
+
+### 점검과 보고서 확인
+
+설치 직후나 예약 시각에 서버가 꺼져 한 회차를 놓쳤을 때는 아래 첫 명령으로 실행한다. 보고서는 서버의 `/var/lib/byeolnight-observatory/runs/<UTC 실행 ID>/report.md`에 쌓인다. 서버를 옮길 때는 비교 기준과 검토 이력이 들어 있는 `/var/lib/byeolnight-observatory`도 복사한다.
+
+```sh
+sudo -u byeolnight-observatory /bin/sh -c 'cd -P /opt/byeolnight-observatory && /usr/bin/python3 ./audit.py --state-dir /var/lib/byeolnight-observatory --catalog ./observatories.json'
+latest_report=$(sudo find /var/lib/byeolnight-observatory/runs -mindepth 2 -maxdepth 2 -name report.md | sort | tail -n 1)
+test -n "$latest_report" && sudo cat "$latest_report"
+```
+
 ## 호스트 이전과 복원
 
 1. 새 서버에 고정 IP를 연결하고 Docker Compose와 Java 21을 준비한다. 현재 배포 커밋, 이미지, 운영 설정, 볼륨 이름을 확인한다. 새 서버로 트래픽을 보내기 전에 별도 DB에서 복원을 연습한다. 운영 메일 큐를 복원한 앱을 양쪽에서 동시에 실행하면 중복 발송될 수 있다.

@@ -42,6 +42,7 @@
 - **우주 뉴스**: 자동 수집 및 분류
 - **날씨 정보**: 실시간 날씨 + 별 관측 가능 여부
 - **ISS 관측 예보**: TLE + SGP4 궤도 계산 기반 실제 관측 시간/방향/고도각 예측
+- **천문대 지도**: 홈에서 일반 관람을 확인한 시설의 위치와 공식 안내를 볼 수 있다. 월간 점검에서 찾은 변경 후보는 운영자 검토 후 반영한다. [천문대 찾기](https://byeolnight.com/observatories)
 - **우주영상 큐레이터**: NASA, SpaceX 등 우주 관련 영상 큐레이션
 
 ### 🎨 사용자 시스템
@@ -91,6 +92,7 @@ flowchart LR
 - CloudFront: 글로벌 CDN (프론트엔드 + 이미지 + API 프록시)
 - Route 53: DNS 관리
 - Lightsail은 버지니아 북부의 Ubuntu 24.04 서버다. 월 $12 플랜(2GB RAM, SSD 60GB, 공인 IPv4)으로 상시 가동한다. 이전 EC2의 루트 디스크는 비공개 EBS 스냅샷 하나로 보관하며, 스냅샷 저장료는 별도다. [운영 전환·검증 및 비용 산정](./docs/07_deployment.md)
+- Lightsail의 cron이 매일 한국시간 08:30에 MySQL을 백업하고, 매월 5일 09:17에 공개 천문대 목록을 비교해 운영자용 보고서를 저장한다. [MySQL 백업](./docs/07_deployment.md#mysql-일일-백업) · [천문대 점검 및 보고서 확인](./docs/07_deployment.md#천문대-목록-월간-점검)
 
 **외부 연동:**
 - OAuth2 Provider (Google, Kakao, Naver)

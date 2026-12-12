@@ -7,6 +7,7 @@ import { LoadingSpinner } from './components/common';
 
 // 코드 스플리팅: 각 페이지를 lazy 로드하여 초기 번들 크기 축소
 const Home = lazy(() => import('./pages/Home'));
+const Observatories = lazy(() => import('./pages/Observatories'));
 const LoginPage = lazy(() => import('./pages/Login'));
 const SignupPage = lazy(() => import('./pages/Signup'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
@@ -94,6 +95,7 @@ function App() {
         {/* Layout이 적용되는 페이지들 */}
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
+          <Route path="/observatories" element={<Observatories />} />
 
           {/* 공개 페이지 */}
           <Route path="/posts" element={<PostList />} />
