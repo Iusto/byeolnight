@@ -1,5 +1,6 @@
-import { Outlet, NavLink, useLocation } from 'react-router-dom';
+import { Link, Outlet, NavLink, useLocation } from 'react-router-dom';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface NavItem {
   path: string;
@@ -20,6 +21,8 @@ const navItems: NavItem[] = [
 export default function AdminLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
+  const { t } = useTranslation();
+  const homeLabel = t('auth.home_tooltip');
 
   return (
     <div className="min-h-screen bg-space-gradient">
@@ -45,6 +48,15 @@ export default function AdminLayout() {
 
           {/* 네비게이션 메뉴 */}
           <nav className="flex-1 p-2 space-y-1">
+            <Link
+              to="/"
+              aria-label={homeLabel}
+              title={collapsed ? homeLabel : undefined}
+              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-400 hover:bg-purple-500/20 hover:text-purple-300 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-300"
+            >
+              <span aria-hidden="true" className="flex-shrink-0 text-xl">🏠</span>
+              {!collapsed && <span className="text-sm font-medium">{homeLabel}</span>}
+            </Link>
             {navItems.map((item) => {
               const isActive = item.path === '/admin'
                 ? location.pathname === '/admin'
