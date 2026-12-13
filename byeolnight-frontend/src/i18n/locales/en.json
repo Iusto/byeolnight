@@ -1,7 +1,18 @@
 {
   "observatories": {
     "title": "Observatory map",
-    "intro": "Explore observatories in South Korea with verified locations and official visitor information. Check opening hours and reservations before visiting.",
+    "intro": "Explore observatories in South Korea with verified locations and visitor information. Some programs offer daytime solar viewing. Check the venue’s official guide for session times, reservations and eligibility.",
+    "beforeVisit": "Before you visit",
+    "visitNotes": {
+      "reservation": "Advance booking is required for some sessions.",
+      "family": "Programs are available for children, teens or families.",
+      "local": "Check whether you must live in the area to take part.",
+      "solar": "Daytime solar viewing is available.",
+      "event": "Viewing takes place during scheduled events or sessions.",
+      "age": "Check the age requirements for your program.",
+      "phone": "Call the venue before visiting.",
+      "onsite": "Sign up at the venue."
+    },
     "region": "Region",
     "all": "All regions",
     "count": "Listed observatories: {{count}}",
@@ -13,6 +24,10 @@
     "directions": "Directions on Kakao Map",
     "coordinates": "Location source",
     "verified": "Information checked",
+    "autoVerified": "Automatically checked",
+    "loadingCatalog": "Loading the latest observatory directory…",
+    "savedCatalog": "The latest directory is unavailable. Showing the last copy saved in this browser.",
+    "bundledCatalog": "The latest directory is unavailable. Showing the directory included with the site.",
     "weather": "Observing conditions here",
     "report": "Suggest an observatory or report a change",
     "zoomIn": "Zoom in",

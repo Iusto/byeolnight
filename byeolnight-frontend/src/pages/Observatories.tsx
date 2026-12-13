@@ -1,13 +1,10 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import ObservatoryMap from '../components/ui/ObservatoryMap';
-import catalog from '../data/observatories.json';
+import { useObservatoryCatalog } from '../hooks/useObservatoryCatalog';
 import { useWeatherObservation } from '../hooks/useWeatherData';
 import type { Observatory } from '../types/observatory';
-
-const observatories: Observatory[] = [...catalog].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
-const regions = [...new Set(observatories.map(site => site.region))].sort((a, b) => a.localeCompare(b, 'ko'));
 
 function SiteWeather({ site }: { site: Observatory }) {
   const { t } = useTranslation();
@@ -39,24 +36,45 @@ function SiteWeather({ site }: { site: Observatory }) {
 
 export default function Observatories() {
   const { t } = useTranslation();
-  const [region, setRegion] = useState('');
-  const [selected, setSelected] = useState<Observatory | null>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const sites = useMemo(() => region ? observatories.filter(site => site.region === region) : observatories, [region]);
-  const select = useCallback((site: Observatory) => {
-    setSelected(site);
-    requestAnimationFrame(() => heading.current?.focus({ preventScroll: false }));
-  }, []);
-
+  const { catalog, loading, fallback } = useObservatoryCatalog();
   return (
     <article>
       <header className="mb-5">
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{t('observatories.title')}</h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">{t('observatories.intro')}</p>
       </header>
+      {fallback && <p role="status" className="mb-3 text-sm text-amber-200">{t(`observatories.${fallback}`)}</p>}
+      {loading
+        ? <p role="status" className="text-sm text-slate-300">{t('observatories.loadingCatalog')}</p>
+        : <ObservatoryDirectory catalog={catalog} />}
+    </article>
+  );
+}
+
+function ObservatoryDirectory({ catalog }: { catalog: Observatory[] }) {
+  const { t } = useTranslation();
+  const [chosenRegion, setRegion] = useState('');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const observatories = useMemo(() => [...catalog].sort((a, b) => a.name.localeCompare(b.name, 'ko')), [catalog]);
+  const regions = useMemo(() => [...new Set(catalog.map(site => site.region))].sort((a, b) => a.localeCompare(b, 'ko')), [catalog]);
+  const region = regions.includes(chosenRegion) ? chosenRegion : '';
+  const sites = useMemo(() => region ? observatories.filter(site => site.region === region) : observatories, [observatories, region]);
+  const selected = sites.find(site => site.id === selectedId);
+  useEffect(() => {
+    if (chosenRegion !== region) setRegion(region);
+    if (selectedId && !selected) setSelectedId(null);
+  }, [chosenRegion, region, selectedId, selected]);
+  const select = useCallback((site: Observatory) => {
+    setSelectedId(site.id);
+    requestAnimationFrame(() => heading.current?.focus({ preventScroll: false }));
+  }, []);
+
+  return (
+    <>
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <label htmlFor="observatory-region" className="text-sm font-semibold text-slate-200">{t('observatories.region')}</label>
-        <select id="observatory-region" value={region} onChange={event => { setRegion(event.target.value); setSelected(null); }} className="rounded-lg border border-violet-400/40 bg-slate-900 px-3 py-2 text-sm text-white">
+        <select id="observatory-region" value={region} onChange={event => { setRegion(event.target.value); setSelectedId(null); }} className="rounded-lg border border-violet-400/40 bg-slate-900 px-3 py-2 text-sm text-white">
           <option value="">{t('observatories.all')}</option>
           {regions.map(name => <option key={name} value={name}>{name}</option>)}
         </select>
@@ -70,12 +88,20 @@ export default function Observatories() {
               <p className="text-xs font-medium text-violet-300">{selected.region}</p>
               <h2 ref={heading} tabIndex={-1} className="mt-1 scroll-mt-24 text-xl font-bold">{selected.name}</h2>
               <p className="mt-2 text-sm leading-relaxed text-slate-200">{selected.address}</p>
+              {!!selected.visitNotes?.length && (
+                <section className="mt-3 rounded-lg bg-violet-400/10 px-3 py-2 text-sm">
+                  <h3 className="font-semibold text-violet-200">{t('observatories.beforeVisit')}</h3>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-5 leading-relaxed text-slate-200">
+                    {selected.visitNotes.map(note => <li key={note}>{t(`observatories.visitNotes.${note}`)}</li>)}
+                  </ul>
+                </section>
+              )}
               <div className="mt-3 flex flex-wrap gap-2 text-sm font-semibold">
                 <a href={selected.visitUrl} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-violet-700 px-3 py-2 text-white hover:bg-violet-600">{t('observatories.official')}</a>
                 <a href={`https://map.kakao.com/link/to/${encodeURIComponent(selected.name)},${selected.latitude},${selected.longitude}`} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-violet-400/50 px-3 py-2 text-violet-100 hover:bg-violet-400/10">{t('observatories.directions')}</a>
               </div>
               <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-300">
-                <span>{t('observatories.verified')} <time dateTime={selected.verifiedAt}>{selected.verifiedAt}</time></span>
+                <span>{t(selected.autoVerified ? 'observatories.autoVerified' : 'observatories.verified')} <time dateTime={selected.verifiedAt}>{selected.verifiedAt}</time></span>
                 <a href={selected.coordinateSourceUrl} target="_blank" rel="noopener noreferrer" className="underline">{t('observatories.coordinates')}</a>
               </div>
               <SiteWeather site={selected} />
@@ -98,6 +124,6 @@ export default function Observatories() {
           <Link to="/contact" className="justify-self-start text-sm text-violet-200 underline underline-offset-4">{t('observatories.report')}</Link>
         </div>
       </div>
-    </article>
+    </>
   );
 }

@@ -1,0 +1,212 @@
+{
+  "nowon-cosmos": {
+    "kasi": "서울/노원우주학교",
+    "kasma": "28",
+    "science": "MU0000000044"
+  },
+  "anseong-machum": {
+    "kasma": "34",
+    "science": "MU0000000165"
+  },
+  "yeongwol-byeolmaro": {
+    "kasi": "강원도/영월별마로천문대",
+    "kasma": "37"
+  },
+  "hwacheon-jokyungchul": {
+    "kasma": "56",
+    "science": "MU0000000173"
+  },
+  "daejeon-citizen": {
+    "kasi": "충청도/대전시민천문대",
+    "kasma": "16",
+    "science": "MU0000000029"
+  },
+  "chungju-goguryeo": {
+    "kasi": "충청도/충주고구려천문과학관",
+    "science": "MU0000000092"
+  },
+  "jeungpyeong-jwagusan": {
+    "kasi": "충청도/증평좌구산천문대",
+    "kasma": "46",
+    "science": "MU0000000142"
+  },
+  "cheongyang-chilgapsan": {
+    "kasi": "충청도/청양칠갑산천문대",
+    "kasma": "49",
+    "science": "MU0000000096"
+  },
+  "suncheon-bay": {
+    "kasi": "전라도/순천만천문대",
+    "kasma": "31",
+    "science": "MU0000000048"
+  },
+  "yeongcheon-bohyeonsan": {
+    "kasi": "경상도/영천보현산천문과학관",
+    "kasma": "38",
+    "science": "MU0000000201"
+  },
+  "gimhae-observatory": {
+    "kasi": "경상도/김해천문대",
+    "kasma": "13",
+    "science": "MU0000000126"
+  },
+  "jeju-starlight": {
+    "kasi": "제주도/제주별빛누리공원",
+    "kasma": "43",
+    "science": "MU0000000078"
+  },
+  "yanggu-center": {
+    "kasi": "강원도/양구국토정중앙천문대",
+    "kasma": "35",
+    "science": "MU0000000017"
+  },
+  "donghae-star": {
+    "kasma": "72"
+  },
+  "hoengseong-astrovil": {
+    "kasi": "강원도/횡성천문인마을",
+    "science": "MU0000000087"
+  },
+  "gwacheon-library": {
+    "kasi": "경기도/과천정보과학도서관",
+    "kasma": "6"
+  },
+  "bucheon-astro": {
+    "kasma": "74",
+    "science": "MU0000000275"
+  },
+  "yongin-bundang": {
+    "kasi": "경기도/어린이천문대(분당)"
+  },
+  "yangju-songam": {
+    "kasi": "경기도/양주송암천문대"
+  },
+  "anseong-miyang": {
+    "kasi": "경기도/안성천문대"
+  },
+  "yatap-youth": {
+    "kasma": "69"
+  },
+  "guri-inchang": {
+    "kasma": "85"
+  },
+  "ilsan-children": {
+    "kasi": "경기도/어린이천문대(일산)"
+  },
+  "gapyeong-naturestar": {
+    "kasi": "경기도/가평자연과별천문대",
+    "science": "MU0000000170"
+  },
+  "yangpyeong-jungmisan": {
+    "kasi": "경기도/양평중미산천문대"
+  },
+  "geochang-wolseong": {
+    "kasma": "73"
+  },
+  "jinju-science-education": {
+    "kasma": "2"
+  },
+  "yeongyang-firefly": {
+    "kasi": "경상도/영양반딧불이천문대",
+    "kasma": "36",
+    "science": "MU0000000053"
+  },
+  "yecheon-space": {
+    "kasi": "경상도/예천천문우주센터",
+    "kasma": "1"
+  },
+  "daejeon-national-science": {
+    "kasi": "충청도/국립중앙과학관",
+    "kasma": "11"
+  },
+  "busan-science": {
+    "kasma": "10"
+  },
+  "gangseo-starlight": {
+    "kasma": "80"
+  },
+  "seoul-gwangjin": {
+    "kasi": "서울/광진청소년수련관",
+    "kasma": "27"
+  },
+  "ulsan-science": {
+    "kasma": "39"
+  },
+  "ganghwa-astronomy": {
+    "kasma": "83",
+    "science": "MU0000000252"
+  },
+  "incheon-student": {
+    "kasma": "82"
+  },
+  "jawol-moonlight": {
+    "kasma": "88"
+  },
+  "goheung-space": {
+    "kasi": "전라도/고흥우주천문과학관",
+    "kasma": "3"
+  },
+  "gokseong-seomjin": {
+    "kasi": "전라도/곡성섬진강천문대",
+    "kasma": "4",
+    "science": "MU0000000183"
+  },
+  "gwangju-education": {
+    "kasma": "7"
+  },
+  "gwangju-bitgoeul": {
+    "kasi": "전라도/빛고을천문대"
+  },
+  "jangheung-jeongnamjin": {
+    "kasi": "전라도/장흥정남진천문과학관",
+    "kasma": "40",
+    "science": "MU0000000072"
+  },
+  "jeongeup-weather": {
+    "kasma": "58"
+  },
+  "namwon-astronomy": {
+    "kasi": "전라도/남원항공우주천문대",
+    "kasma": "14",
+    "science": "MU0000000281"
+  },
+  "namwon-manhaengsan": {
+    "kasi": "전라도/남원하늘별마을만행산천문체험관"
+  },
+  "muju-firefly": {
+    "kasi": "전라도/무주 반디별 천문과학관",
+    "kasma": "17",
+    "science": "MU0000000033"
+  },
+  "buan-cheongnim": {
+    "kasma": "22"
+  },
+  "iksan-science-education": {
+    "kasma": "62"
+  },
+  "seogwipo-astronomy": {
+    "kasi": "제주도/서귀포 천문과학문화관",
+    "kasma": "24",
+    "science": "MU0000000195"
+  },
+  "nonsan-starlight": {
+    "kasma": "87"
+  },
+  "seosan-ryubangtaek": {
+    "kasi": "충청도/서산류방택천문기상과학관",
+    "kasma": "25",
+    "science": "MU0000000176"
+  },
+  "cheonan-hongdaeyong": {
+    "kasma": "48",
+    "science": "MU0000000146"
+  },
+  "taean-skypark": {
+    "kasma": "53",
+    "science": "MU0000000282"
+  },
+  "jecheon-byeolcheonji": {
+    "kasi": "충청도/제천별새꽃들 자연탐사과학관",
+    "kasma": "18"
+  }
+}

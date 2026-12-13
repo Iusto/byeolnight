@@ -80,6 +80,19 @@ class SourceParsingTests(unittest.TestCase):
         record = next(iter(rows.values()))
         self.assertEqual(record["name"], "양구별마루")
         self.assertEqual(record["address"], "강원도 양구군 남면 국토정중앙로 127")
+        self.assertEqual((record["latitude"], record["longitude"]), (38.0687, 128.03))
+
+    def test_science_keeps_facility_when_coordinates_are_unavailable_or_invalid(self):
+        for coordinates in ["''", "'', '128.0300', ''", "'', '128.0300', 'bad'",
+                            "'', '38.0687', '128.0300'", "'', '0', '0'", "'', '127', '40'"]:
+            with self.subTest(coordinates=coordinates):
+                page = SCIENCE_PAGE.replace("'', '128.0300', '38.0687'", coordinates)
+                rows, total = parse_science(page, 1)
+                self.assertEqual(total, 1)
+                record = rows["MU0000000017"]
+                self.assertEqual(record["name"], "양구별마루")
+                self.assertNotIn("latitude", record)
+                self.assertNotIn("longitude", record)
 
     def test_science_rejects_duplicate_id_across_numbered_pages(self):
         first = SCIENCE_PAGE.replace("총 <strong>1", "총 <strong>2")

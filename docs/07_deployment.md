@@ -2,7 +2,7 @@
 
 ## 배포 경로
 
-사용자는 `https://byeolnight.com` 한 도메인으로 접속한다. CloudFront가 프론트엔드와 업로드 이미지를 각각의 S3 원본에서 읽고, API와 WebSocket 요청은 `origin.byeolnight.com`에 HTTP 80번 포트로 보낸다. Route 53의 A 레코드가 백엔드 주소를 가리킨다. Nginx는 API를 `app:8080`으로 전달하고 `/ws`에서 WebSocket 업그레이드를 처리한다. [프로젝트 아키텍처](../README.md) · [Nginx 설정](../nginx/default.conf)
+사용자는 `https://byeolnight.com` 한 도메인으로 접속한다. CloudFront가 프론트엔드와 업로드 이미지를 각각의 S3 원본에서 읽고, API와 WebSocket 요청은 `origin.byeolnight.com`에 HTTP 80번 포트로 보낸다. Route 53의 A 레코드가 백엔드 주소를 가리킨다. Nginx는 천문대 공개 목록을 파일에서 직접 제공하고, 나머지 API는 `app:8080`으로 전달한다. `/ws`에서는 WebSocket 업그레이드를 처리한다. [프로젝트 아키텍처](../README.md) · [Nginx 설정](../nginx/default.conf)
 
 백엔드는 버지니아 북부(`us-east-1`)의 Lightsail Ubuntu 24.04 서버에서 운영한다. 한 서버에서 다음 다섯 서비스를 Docker Compose로 실행한다. [Compose 설정](../docker-compose.yml)
 
@@ -95,11 +95,19 @@ MySQL을 복구할 때는 먼저 SQL 덤프를 격리한 DB에 복원해 검증�
 
 ## 천문대 목록 월간 점검
 
-매월 5일 00:17 UTC(한국시간 09:17)에 Lightsail의 cron이 세 기관의 공개 목록을 읽는다. 첫 실행으로 출처별 비교 기준을 만들고, 다음 실행부터 새 항목·변경된 정보·목록에서 사라진 항목을 보고서에 기록한다. 운영자는 해당 시설의 공식 공지에서 일반 관람·이전·휴관·폐관 여부를 확인한 뒤 공개 여부를 결정한다. [한국천문연구원](https://astro.kasi.re.kr/learning/pageView/6388) · [한국천문우주과학관협회](https://kasma.kr/bbs/board.php?bo_table=brd5_2) · [전국과학관길라잡이](https://smart.science.go.kr/scienceMuseum/subject/list.action?code=1&museum_med_cd=470)
+매월 5일 00:17 UTC(한국시간 09:17)에 Lightsail의 cron이 세 기관의 공개 목록 전체를 다시 읽는다. 출처에 실린 항목과 지도에 공개된 시설을 대조하고, 다음 기준으로 변경을 반영한다. [한국천문연구원](https://astro.kasi.re.kr/learning/pageView/6388) · [한국천문우주과학관협회](https://kasma.kr/bbs/board.php?bo_table=brd5_2) · [전국과학관길라잡이](https://smart.science.go.kr/scienceMuseum/subject/list.action?code=1&museum_med_cd=470)
 
-결과는 서버에 보관하며 GitHub 인증키는 필요하지 않다. 출처 접속이나 목록 해석에 실패하면 해당 출처의 직전 정상 목록을 보존하므로 수집 오류만으로 시설이 폐관 처리되지 않는다.
+| 변경 | 자동 반영 조건 |
+|---|---|
+| 신규 등록 | 전국과학관길라잡이에 주소와 국내 좌표가 있고, 다른 공식 목록의 시설명·지역이 일치해야 한다. 공공 운영기관의 HTTPS 안내(`*.go.kr`)에서 같은 시설명·도로명주소, 개인 또는 가족의 참여, 망원경 관측 프로그램을 함께 확인한다. 중복이거나 같은 시설인지 모호하면 보류한다. |
+| 기존 정보 수정 | 연결된 출처의 변경과 운영기관의 관람 안내를 다시 대조해 같은 시설의 변경임이 확인된 정보만 갱신한다. |
+| 폐관 시설 숨김 | 운영기관의 명확한 영구 폐관 안내가 있고, 연결된 같은 공식 목록에서 두 달 연속 누락됐을 때 지도에서 숨긴다. 모든 연결 목록에 다시 나타나고 운영 안내에서 관측이 확인되면 자동 복원한다. 임시휴관, 접속 장애, 목록 누락만 확인된 시설은 공개 상태를 유지한다. |
 
-방문자용 지도는 로그인 없이 `/observatories`에서 볼 수 있다. 월간 점검은 공식 관람 안내 링크를 읽을 수 없거나, 안내 제목에서 휴관 등의 문구를 발견하거나, 관람 정보를 확인한 지 180일이 지난 시설을 보고한다. 운영자가 공식 안내와 위치를 확인한 항목만 [공개 시설 목록](../byeolnight-frontend/src/data/observatories.json)에 반영한다. 최초 설치 후에는 백엔드 배포가 끝날 때 `deploy.sh`가 같은 커밋의 점검 스크립트와 공개 목록을 서버에 함께 반영한다.
+출처 수집에 실패하면 직전 정상 목록을 보존한다. 근거가 부족하거나 충돌하는 항목은 비공개 보고서에 사유를 남긴다. 운영자는 장기간 원본 목록에 나타나지 않은 시설, 주소와 맞지 않는 좌표, 임시휴관 기간과 재개관 공지를 공식 안내와 대조한다. 월간 작업에는 DB 접속, 외부 API 키, GitHub API 또는 토큰이 필요하지 않다.
+
+로그인 없이 여는 `/observatories`는 14개 시도 54곳(기존 12곳·신규 42곳)부터 제공하며 시설별 개인·가족 참여, 예약, 태양 관측 등 방문 조건을 표시한다. Nginx가 읽기 전용으로 제공하는 파일은 `/var/lib/byeolnight-observatory/public/observatories.json`이며 공개 경로는 `/api/public/observatories`다. 브라우저는 응답을 검증한 뒤 저장한다. 목록을 가져올 수 없으면 마지막 정상 응답을 보여주고, 저장된 응답도 없으면 앱에 포함된 목록을 표시한다. [앱에 포함된 초기 목록](../byeolnight-frontend/src/data/observatories.json)
+
+`source-links.json`은 초기 목록의 시설 ID를 각 출처의 등록 ID에 연결한다. 배포할 때 `deploy.sh`가 실행하는 `sync-install.sh`는 점검 코드와 목록을 함께 설치하고 `--publish-only`로 공개 파일을 다시 만든다. 이전 월간 점검에서 자동 반영한 변경도 유지되므로 다음 cron 시각까지 기다릴 필요가 없다. [시설별 출처 연결](../ops/observatories/source-links.json) · [설치 스크립트](../ops/observatories/sync-install.sh)
 
 ### 최초 설치
 
@@ -107,8 +115,8 @@ Lightsail의 Linux 체크아웃 루트에서 전용 계정과 보고서 디렉�
 
 ```sh
 getent passwd byeolnight-observatory >/dev/null || sudo useradd --system --user-group --no-create-home --home-dir /var/lib/byeolnight-observatory --shell /usr/sbin/nologin byeolnight-observatory
-sudo /bin/sh ops/observatories/sync-install.sh
 sudo install -d -o byeolnight-observatory -g byeolnight-observatory -m 0750 /var/lib/byeolnight-observatory
+sudo /bin/sh ops/observatories/sync-install.sh
 ```
 
 시스템 시간대가 UTC인 서버에서 월간 예약은 `/etc/cron.d/byeolnight-observatory`에 등록한다. 이 파일은 시간 필드 다음에 실행 계정을 적는다. 앞 절의 MySQL 예약은 `sudo crontab -l`로 확인한다.
