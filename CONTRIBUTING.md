@@ -5,9 +5,9 @@
 ### 브랜치 구조
 - **main**: 프로덕션 배포 브랜치 (보호됨)
 - **develop**: 개발 통합 브랜치 (모든 작업의 시작점)
-- **feature/***: 기능 개발 브랜치
-- **fix/***: 버그 수정 브랜치
-- **hotfix/***: 긴급 수정 브랜치
+- `feature/*` 기능 개발 브랜치
+- `fix/*` 버그 수정 브랜치
+- `hotfix/*` 긴급 수정 브랜치
 
 ### 작업 흐름
 ```bash
@@ -17,10 +17,10 @@ git pull origin develop
 git checkout -b feature/your-feature
 
 # 2. 작업 후 커밋
-git add .
+git add -p  # 새 파일은 git add로 경로를 지정
 git commit -m "feat: 기능 설명"
 
-# 3. develop에 푸시
+# 3. 작업 브랜치를 원격 저장소에 푸시
 git push origin feature/your-feature
 
 # 4. GitHub에서 develop으로 PR 생성
@@ -96,24 +96,7 @@ git commit -m "작업 완료"
 - [ ] 코드 리뷰 가능한 크기 (500줄 이하 권장)
 - [ ] 관련 이슈 번호 포함
 
-### PR 템플릿
-```markdown
-## 변경 사항
-- 
-
-## 관련 이슈
-- Closes #
-
-## 테스트
-- [ ] 단위 테스트 추가
-- [ ] 통합 테스트 추가
-- [ ] 수동 테스트 완료
-
-## 체크리스트
-- [ ] 커밋 컨벤션 준수
-- [ ] 모든 테스트 통과
-- [ ] 문서 업데이트 (필요시)
-```
+변경 내용, 관련 이슈와 테스트 결과는 [PR 양식](./.github/pull_request_template.md)에 맞춰 작성한다. 실행하지 못한 검증은 이유와 함께 남긴다.
 
 ---
 
@@ -139,25 +122,12 @@ git commit -m "작업 완료"
 
 ## 🚀 배포 프로세스
 
-### develop → main 머지 조건
-1. ✅ 모든 GitHub Actions 워크플로우 통과
-   - CI 테스트
-   - 코드 품질 검사
-   - 보안 스캔
-2. ✅ 최소 1명 이상 승인
-3. ✅ 충돌 없음
-4. ✅ 모든 대화 해결됨
+### develop → main 병합
 
-### 자동 체크 항목
-- Build & Test
-- Code Quality (CodeQL)
-- Security Scan (OWASP)
-- Dependency Check
-- Test Coverage
-
----
+1. [CI](./.github/workflows/ci.yml)에서 천문대 점검 스크립트, MySQL 마이그레이션, 백엔드 테스트, 프론트엔드 테스트와 빌드가 통과했는지 확인한다.
+2. PR 검사 결과를 확인하고 충돌과 리뷰 의견을 해결한다. 리뷰 승인을 받은 뒤 `main`에 병합한다.
+3. `main`의 CI가 성공하면 프론트엔드와 백엔드 배포가 각각 실행된다. 두 워크플로의 결과를 확인하고 [배포 후 재확인](./docs/07_deployment.md#배포-후-재확인) 절차를 따른다.
 
 ## 📚 추가 문서
-- [테스트 전략](./docs/07_testing.md)
-- [아키텍처 구조](./docs/03_architecture.md)
-- [코딩 컨벤션](./docs/coding-conventions.md)
+
+[테스트 방법](./docs/06_testing.md) · [아키텍처](./docs/03_architecture.md) · [전체 문서 목록](./README.md#-문서)

@@ -50,9 +50,10 @@ Lightsail과 이전 시점의 스냅샷을 한 달 내내 유지하면 **월 약
 sh ./gradlew clean build
 sh ./config-server/gradlew -p config-server clean build
 
-# 프론트엔드 타입 검사, 린트와 빌드
+# 프론트엔드 회귀 테스트, 타입 검사, 린트와 빌드
 cd byeolnight-frontend
 npm ci --no-audit --no-fund
+npm test
 npm run type-check
 npm run lint
 npm run build
@@ -60,7 +61,7 @@ npm run build
 
 ### 로컬 실행 방법
 
-1. 테스트 전용 MySQL과 Redis를 준비한다. 테스트 프로필의 DB·Redis 연결 정보와 애플리케이션이 사용하는 외부 연동의 테스트용 값을 별도 설정 디렉터리에 둔다. README에 나오는 검증 프로필명은 `audit`이고 파일명은 `byeolnight-audit.properties`다.
+1. 테스트 전용 MySQL과 Redis를 준비한다. 테스트 프로필의 DB·Redis 연결 정보와 애플리케이션이 사용하는 외부 연동의 테스트용 값을 별도 설정 디렉터리에 둔다. 여기서는 `audit` 프로필에 맞춰 `byeolnight-audit.properties`를 준비한다. 설정 전달을 확인할 수 있도록 테스트용 `site.base-url`을 지정한다.
 2. Config Server에서 `SPRING_CLOUD_CONFIG_SERVER_NATIVE_SEARCH_LOCATIONS`를 해당 디렉터리의 `file:` URI로 지정하고, 프로젝트 루트에서 `sh ./config-server/gradlew -p config-server bootRun`으로 기동한다.
 3. 별도 터미널에서 앱의 `SPRING_PROFILES_ACTIVE=audit`, `CONFIG_SERVER_URI=http://127.0.0.1:8888`, `CONFIG_SERVER_FAIL_FAST=true`를 지정한 뒤 `sh ./gradlew bootRun`을 실행한다.
 4. 프론트엔드는 `byeolnight-frontend`에서 `npm run dev`로 시작한다. Vite는 기본적으로 `/api` 요청을 로컬 8080번 포트에 전달한다. [Vite 설정](../byeolnight-frontend/vite.config.ts)
@@ -72,7 +73,17 @@ npm run build
 | `http://localhost:8080/actuator/health` | 백엔드 상태 |
 | `http://localhost:8080/v3/api-docs` | 앱이 생성한 OpenAPI 문서 |
 
-설정값이 Config Server에서 앱까지 전달되는지 확인하는 방법은 [로컬 빌드와 검증](../README.md#로컬-빌드와-검증)에 있다.
+### Config Server 연동 검증
+
+2026-12-04 [보안 업데이트](https://github.com/Iusto/byeolnight/pull/186) 당시 앱 테스트 336개가 통과했다. Config Server는 별도 테스트 소스가 없어 JAR 기동 후 전용 MySQL 8.0.41과 Redis 7.4.11 환경에서 앱까지 설정이 전달되는지 확인했다. [서버 설정](../config-server/src/main/resources/application.yml) · [클라이언트 설정](../src/main/resources/bootstrap.yml)
+
+| 기본 포트에서 확인할 요청 | 확인한 결과 |
+| --- | --- |
+| `GET http://127.0.0.1:8888/byeolnight/audit` | HTTP 200. Config Server가 테스트의 `site.base-url` 값을 반환했다. |
+| `GET http://127.0.0.1:8080/robots.txt` | HTTP 200. 앱이 같은 값을 사이트맵 주소에 사용했다. |
+| `GET http://127.0.0.1:8080/v3/api-docs` | HTTP 200. OpenAPI 3.1.0 문서에 경로 155개와 스키마 127개가 생성됐다. |
+
+OAuth 제공자 로그인, AWS 연동, 운영 배포는 이 로컬 검증 범위에서 제외했다.
 
 ## MySQL 일일 백업
 
@@ -172,7 +183,7 @@ docker compose exec -T app curl -fsS http://localhost:8080/actuator/health
 curl -fsS -o /dev/null -w '%{http_code}\n' 'http://127.0.0.1/api/public/posts/hot?size=1'
 ```
 
-외부에서 같은 요청을 `https://byeolnight.com/api/public/posts/hot?size=1`로 보내 공개 경로의 응답을 확인한다. WebSocket의 HTTP 101은 연결 승격을 확인하는 지표다. 로그인과 사용자 채팅을 점검할 때는 테스트 환경에서 세션과 메시지 송수신을 별도로 확인한다. [배포 문제 진단](./troubleshooting/deployment-issues.md) · [로컬 빌드 및 Config Server 연동](../README.md#로컬-빌드와-검증)
+외부에서 같은 요청을 `https://byeolnight.com/api/public/posts/hot?size=1`로 보내 공개 경로의 응답을 확인한다. WebSocket의 HTTP 101은 연결 승격을 확인하는 지표다. 로그인과 사용자 채팅을 점검할 때는 테스트 환경에서 세션과 메시지 송수신을 별도로 확인한다. [배포 문제 진단](./troubleshooting/deployment-issues.md) · [로컬 빌드 및 Config Server 연동](#로컬-개발-환경-설정과-빌드)
 
 ### 로그 모니터링
 
