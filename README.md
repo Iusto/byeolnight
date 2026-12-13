@@ -63,7 +63,8 @@ flowchart LR
     CDN -->|"업로드 이미지"| Images["S3 · 이미지"]
     CDN -->|"API 및 /ws · origin.byeolnight.com:80"| Nginx
     subgraph Lightsail["Lightsail · us-east-1 · 2GB"]
-        Nginx --> App["Spring Boot 앱"]
+        Nginx -->|"/api/public/observatories"| Catalog["observatories.json · 읽기 전용"]
+        Nginx -->|"그 외 API 및 /ws"| App["Spring Boot 앱"]
         App --> Config["Config Server"]
         App --> MySQL
         App --> Redis
@@ -197,6 +198,7 @@ OAuth 제공자 로그인, AWS 연동, 운영 배포는 이 로컬 검증 범위
 - [🌤️ 날씨 캐싱 시스템 개선 여정](./docs/13_weather-caching-evolution.md)
 - [💬 채팅 커서 페이지네이션 수정](./docs/16_chat-cursor-pagination.md)
 - [🛰️ ISS 관측 예보 시스템](./docs/15_iss-pass-prediction.md)
+- [천문대 목록 수집·검증과 지도 자동 갱신](./docs/17_observatory-automation.md)
 - [📁 이미지 업로드 파이프라인](./docs/11_image-upload-pipeline.md)
 - [📧 이메일 비동기 처리](./docs/12_email-async-processing.md)
 - [🧪 테스트 전략](./docs/06_testing.md)
@@ -206,6 +208,7 @@ OAuth 제공자 로그인, AWS 연동, 운영 배포는 이 로컬 검증 범위
 - [🚀 자동배포 트러블슈팅](./docs/troubleshooting/deployment-issues.md)
 - [🌙 JWT Config Server 암호화 문제](./docs/troubleshooting/jwt-config-server-issue.md)
 - [🔄 소셜 계정 탈퇴 복구](./docs/10_social-account-recovery.md)
+- [비밀번호 재설정 중 로그인 화면으로 이동하는 문제와 Axios 인터셉터](./docs/14_axios-interceptor-refactoring.md)
 - [⏰ 스케줄러 테스트](./docs/09_scheduler-testing.md)
 
 ---
