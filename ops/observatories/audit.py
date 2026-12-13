@@ -1,4 +1,4 @@
-"""천문대 공개 목록을 비교해 출처별 검토 보고서를 작성한다."""
+"""공공 목록과 공식 관람 근거를 대조해 공개 지도와 비공개 점검 기록을 갱신한다."""
 
 import argparse
 import json
@@ -9,7 +9,7 @@ import sys
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 from urllib.parse import urlsplit
 
 
@@ -49,7 +49,7 @@ def validate_entries(entries):
 
 def load_previous(runs, sources):
     if not runs:
-        return {source: None for source in sources}
+        return {source: None for source in sources}, {}
     path = runs[-1] / "state.json"
     try:
         state = json.loads(path.read_text(encoding="utf-8"))
@@ -59,7 +59,7 @@ def load_previous(runs, sources):
             if snapshot is not None:
                 datetime.strptime(snapshot["last_success"], RUN_FORMAT)
                 validate_entries(snapshot["entries"])
-        return state["sources"]
+        return state["sources"], state.get("managed", {})
     except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
         raise ValueError(f"기존 기준본을 읽을 수 없습니다. {path}: {error}") from error
 
@@ -70,6 +70,8 @@ def markdown_text(value):
 
 def describe(row):
     values = [markdown_text(row[field]) for field in ("name", "region", "address") if row.get(field)]
+    if "latitude" in row and "longitude" in row:
+        values.append(f'{row["latitude"]}, {row["longitude"]}')
     link = row["url"].replace(" ", "%20").replace("<", "%3C").replace(">", "%3E")
     return " · ".join([*values, f"<{link}>"])
 
@@ -85,22 +87,41 @@ def changes(previous, current):
             changes_found.append(f"- 신규 후보 · {describe(after)}")
         elif after is None:
             changes_found.append(f"- 목록에서 사라짐 · 운영 여부 확인 · {describe(before)}")
-        elif before != after:
+        elif before != after and not (
+                set(after) - set(before) == {"latitude", "longitude"}
+                and all(before[k] == after.get(k) for k in before)):
+            # 기존 기준본에 없던 좌표가 최초로 수집되는 경우는 정보 변경에서 제외한다.
             changes_found.extend([f"- 정보 변경 · 이전 {describe(before)}", f"  - 현재 {describe(after)}"])
     return changes_found
 
 
-def publish_run(runs_dir, run_id, snapshots, report):
+def publish_run(runs_dir, run_id, snapshots, report, managed):
     # 동일 파일시스템 안에서 보고서와 기준본이 동시에 보이도록 게시한다.
     with TemporaryDirectory(dir=runs_dir, prefix=".audit-") as temporary:
         staged = Path(temporary)
-        state = {"version": 1, "sources": snapshots}
+        state = {"version": 1, "sources": snapshots, "managed": managed}
         (staged / "state.json").write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         (staged / "report.md").write_text("\n".join(report) + "\n", encoding="utf-8")
         staged.rename(runs_dir / run_id)
 
 
-def run_audit(state_dir, sources, collect, catalog_path=None):
+def publish_catalog(state_dir, rows):
+    # nginx는 public 하위 파일만 읽는다. 교체가 실패하면 마지막 정상 파일을 유지한다.
+    public = state_dir / "public"
+    public.mkdir(exist_ok=True, mode=0o755)
+    with NamedTemporaryFile(dir=public, mode="w", encoding="utf-8", delete=False) as fp:
+        temporary = Path(fp.name)
+        try:
+            json.dump(rows, fp, ensure_ascii=False)
+            fp.write("\n")
+            fp.close()
+            temporary.chmod(0o644)
+            temporary.replace(public / "observatories.json")
+        finally:
+            temporary.unlink(missing_ok=True)
+
+
+def run_audit(state_dir, sources, collect, catalog_path=None, publish_only=False):
     runs_dir = state_dir / "runs"
     runs_dir.mkdir(parents=True, exist_ok=True)
     with exclusive_lock(state_dir / "audit.lock"):
@@ -112,14 +133,24 @@ def run_audit(state_dir, sources, collect, catalog_path=None):
             if previous_time - now > timedelta(seconds=1):
                 raise ValueError("서버 시각이 이전 점검 시각보다 뒤로 이동했습니다.")
             run_id = (previous_time + timedelta(microseconds=1)).strftime(RUN_FORMAT)
-        snapshots = load_previous(runs, sources)
+        snapshots, managed = load_previous(runs, sources)
+        today = now.astimezone(timezone(timedelta(hours=9))).date()
+        automate = catalog_path is not None and set(sources) == {"kasi", "kasma", "science"}
+        if automate:
+            from reconcile import load_catalog, public_rows, reconcile
+            managed = load_catalog(catalog_path, managed, today)
+        if publish_only:
+            if not automate:
+                raise ValueError("재발행에는 공개 목록과 출처 연결 파일이 필요합니다.")
+            publish_catalog(state_dir, public_rows(managed, today))
+            return state_dir / "public" / "observatories.json", 0
         report = [
             "# 천문대 월간 점검",
             "",
             f"실행 시각 {now:%Y-%m-%d %H:%M:%S} UTC",
             "",
             "출처별 목록을 대조한 결과입니다. 같은 시설이 여러 출처에 나올 수 있습니다. "
-            "시설 공개나 폐관을 반영하기 전 운영기관의 안내를 확인하세요.",
+            "자동 반영되지 않은 항목은 운영기관 안내를 추가로 확인하세요.",
         ]
         failures = 0
         for key, label in sources.items():
@@ -143,15 +174,24 @@ def run_audit(state_dir, sources, collect, catalog_path=None):
             report.extend([f"정상 수집 {len(entries)}건", "", *(differences or ["변경 없음"])])
             snapshots[key] = {"last_success": run_id, "entries": entries}
         report.extend(["", f"수집 결과 · 성공 {len(sources) - failures}개 · 실패 {failures}개"])
+        if automate:
+            report.extend(["", "## 공개 지도 자동 반영", ""])
+            if failures:
+                report.append("출처 수집 실패로 모든 변경 보류 · 이전 공개 목록 유지")
+            else:
+                report.extend(reconcile(managed, {k: s["entries"] for k, s in snapshots.items()}, today))
+            rows = public_rows(managed, today)
         if catalog_path is not None:
             report.extend(["", "## 지도에 등록된 시설의 관람 안내", ""])
             try:
                 from catalog_check import check_catalog
-                report.extend(check_catalog(catalog_path))
+                report.extend(check_catalog(rows if automate else catalog_path))
             except Exception as error:
                 failures += 1
                 report.append(f"등록 시설 관람 안내 점검 실패 · {markdown_text(str(error))}")
-        publish_run(runs_dir, run_id, snapshots, report)
+        publish_run(runs_dir, run_id, snapshots, report, managed)
+        if automate:
+            publish_catalog(state_dir, rows)
         for obsolete in runs[:max(0, len(runs) + 1 - RETAIN_RUNS)]:
             shutil.rmtree(obsolete)
         return runs_dir / run_id / "report.md", failures
@@ -163,9 +203,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--state-dir", type=Path, required=True, help="점검 기준본과 보고서를 저장할 디렉터리")
     parser.add_argument("--catalog", type=Path, help="게시된 천문대 목록 JSON 파일")
+    parser.add_argument("--publish-only", action="store_true", help="원본 재수집 없이 마지막 판정과 새 배포 자료로 지도 재발행")
     args = parser.parse_args()
     try:
-        report, failures = run_audit(args.state_dir, SOURCES, collect, args.catalog)
+        report, failures = run_audit(args.state_dir, SOURCES, collect, args.catalog, args.publish_only)
     except (OSError, ValueError, RuntimeError) as error:
         print(str(error), file=sys.stderr)
         return 2

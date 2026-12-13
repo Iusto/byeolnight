@@ -133,6 +133,10 @@ jobs:
       working-directory: ./byeolnight-frontend
       run: pnpm install --no-frozen-lockfile
 
+    - name: 천문대 지도 회귀 테스트
+      working-directory: ./byeolnight-frontend
+      run: pnpm test
+
     - name: 빌드 테스트
       working-directory: ./byeolnight-frontend
       run: pnpm run build

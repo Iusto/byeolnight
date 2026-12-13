@@ -274,6 +274,10 @@ echo "🐳 Docker 이미지 빌드..."
 docker compose build app || { echo "❌ 이미지 빌드 실패"; exit 1; }
 
 echo "🚀 백엔드 서비스 시작..."
+if [ -L /opt/byeolnight-observatory ]; then
+  # Docker가 루트 소유의 빈 마운트 경로를 생성하기 전에 전용 계정으로 준비한다.
+  sudo -n /bin/sh ops/observatories/sync-install.sh --prepare-public
+fi
 docker compose up -d app nginx || { echo "❌ 서비스 시작 실패"; exit 1; }
 
 # ✅ app 컨테이너 ID 동적 조회
@@ -324,6 +328,8 @@ docker builder prune -af --filter "until=168h" || echo "⚠️ Docker 빌드 캐
 
 if [ -L /opt/byeolnight-observatory ]; then
   sudo -n /bin/sh ops/observatories/sync-install.sh
+  curl --noproxy '*' -fsS --max-time 5 'http://127.0.0.1/api/public/observatories' |
+    jq -es 'length == 1 and (.[0] | type == "array" and length > 0)' >/dev/null
 fi
 
 log_step "✅ 배포 완료"

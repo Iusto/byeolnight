@@ -164,7 +164,8 @@ def parse_science(html, page_num):
         popup = cells[4].find("a")
         require(subject is not None and popup is not None, "과학관 시설 링크 누락")
         item = re.match(r"fnMuseumView\('(MU\d+)',\s*'([^']+)'\)", subject.get("onclick", ""))
-        address = re.match(r"mapPopup\('(MU\d+)',\s*'([^']+)',\s*'([^']*)',", popup.get("onclick", ""))
+        popup_call = popup.get("onclick", "")
+        address = re.match(r"mapPopup\('(MU\d+)',\s*'([^']+)',\s*'([^']*)',", popup_call)
         require(item and address and item[1] == address[1] and item[2] == address[2],
                 "과학관 상세 주소와 시설 정보 불일치")
         name = " ".join(item[2].split())
@@ -172,6 +173,15 @@ def parse_science(html, page_num):
         region = full_address.split(" ", 1)[0] if full_address else ""
         evidence = URLS["science"] + f"&pageIndex={page_num}"
         put(records, item[1], name, region, full_address, homepage(cells[2].find("a"), evidence))
+        # mapPopup의 다섯째·여섯째 인수는 각각 경도·위도다.
+        coordinates = re.match(
+            r"\s*'[^']*',\s*'\s*(\d+(?:\.\d+)?)\s*',\s*'\s*(\d+(?:\.\d+)?)\s*'\s*\)",
+            popup_call[address.end():],
+        )
+        if coordinates:
+            longitude, latitude = map(float, coordinates.groups())
+            if 32 <= latitude <= 39.5 and 124 <= longitude <= 132.1:
+                records[item[1]].update(latitude=latitude, longitude=longitude)
     require(records, "과학관 빈 페이지")
     return records, int(contents(total.find("strong")).replace(",", ""))
 
