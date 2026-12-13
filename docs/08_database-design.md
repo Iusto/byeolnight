@@ -1,523 +1,116 @@
-# 09. 데이터베이스 설계
+# 08. 데이터베이스 설계
 
-> 도메인 모델을 기반으로 한 데이터베이스 스키마 설계와 ERD
+[핵심 도메인](./04_core-domains.md)의 주요 관계와 조회 경로를 [JPA 엔티티](../src/main/java/com/byeolnight/entity)와 [마이그레이션 SQL](../db/migration)을 기준으로 정리했다. 그림의 선은 엔티티 연관관계다. 실제 MySQL의 외래 키와 인덱스는 환경별로 확인해야 한다.
 
-## 🗂️ 전체 ERD
+## 게시글과 댓글
 
 ```mermaid
 erDiagram
-    %% 사용자 도메인
-    User {
-        bigint id PK
-        varchar email UK
-        varchar password
-        varchar nickname UK
-        varchar profile_image_url
-        varchar social_provider
-        varchar social_provider_id
-        enum role
-        enum status
-        boolean nickname_changed
-        datetime nickname_updated_at
-        datetime last_login_at
-        int login_fail_count
-        boolean account_locked
-        datetime last_failed_login
-        varchar ban_reason
-        int points
-        bigint equipped_icon_id
-        varchar equipped_icon_name
-        varchar withdrawal_reason
-        datetime withdrawn_at
-        datetime created_at
-    }
-    
-    DailyAttendance {
-        bigint id PK
-        bigint user_id FK
-        date attendance_date UK
-        datetime created_at
-    }
-    
-    PointHistory {
-        bigint id PK
-        bigint user_id FK
-        int points
-        varchar reason
-        datetime created_at
-    }
-    
-    %% 게시글 도메인
-    Post {
-        bigint id PK
-        bigint writer_id FK
-        varchar title
-        text content
-        enum category
-        int view_count
-        int like_count
-        int report_count
-        boolean is_deleted
-        boolean blinded
-        enum blind_type
-        bigint blinded_by_admin_id
-        boolean pinned
-        boolean discussion_topic
-        bigint origin_topic_id
-        datetime created_at
-        datetime updated_at
-        datetime deleted_at
-        datetime blinded_at
-    }
-    
-    Comment {
-        bigint id PK
-        bigint post_id FK
-        bigint user_id FK
-        bigint parent_id FK
-        text content
-        boolean is_blinded
-        int like_count
-        datetime created_at
-        datetime updated_at
-    }
-    
-    PostLike {
-        bigint id PK
-        bigint post_id FK
-        bigint user_id FK
-        datetime created_at
-    }
-    
-    CommentLike {
-        bigint id PK
-        bigint comment_id FK
-        bigint user_id FK
-        datetime created_at
-    }
-    
-    PostReport {
-        bigint id PK
-        bigint post_id FK
-        bigint reporter_id FK
-        varchar reason
-        varchar status
-        datetime created_at
-    }
-    
-    CommentReport {
-        bigint id PK
-        bigint comment_id FK
-        bigint reporter_id FK
-        varchar reason
-        varchar status
-        datetime created_at
-    }
-    
-    %% 쪽지 도메인
-    Message {
-        bigint id PK
-        bigint sender_id FK
-        bigint receiver_id FK
-        varchar title
-        text content
-        boolean is_read
-        boolean sender_deleted
-        boolean receiver_deleted
-        datetime sender_deleted_at
-        datetime receiver_deleted_at
-        datetime read_at
-        datetime created_at
-    }
-    
-    %% 알림 도메인
-    Notification {
-        bigint id PK
-        bigint user_id FK
-        varchar type
-        varchar title
-        text content
-        boolean is_read
-        datetime created_at
-    }
-    
-    %% 채팅 도메인
-    ChatRoom {
-        bigint id PK
-        varchar name
-        text description
-        boolean is_active
-        datetime created_at
-    }
-    
-    ChatMessage {
-        bigint id PK
-        bigint room_id FK
-        bigint user_id FK
-        text content
-        datetime created_at
-    }
-    
-    ChatBan {
-        bigint id PK
-        bigint room_id FK
-        bigint user_id FK
-        varchar reason
-        datetime banned_until
-        datetime created_at
-    }
-    
-    %% 상점 도메인
-    StellaIcon {
-        bigint id PK
-        varchar name
-        varchar image_url
-        int price
-        varchar grade
-        boolean is_active
-        datetime created_at
-    }
-    
-    UserIcon {
-        bigint id PK
-        bigint user_id FK
-        bigint icon_id FK
-        boolean is_equipped
-        datetime purchased_at
-    }
-    
-    %% 인증서 도메인
-    Certificate {
-        bigint id PK
-        varchar name
-        text description
-        varchar image_url
-        varchar condition_type
-        int condition_value
-        datetime created_at
-    }
-    
-    UserCertificate {
-        bigint id PK
-        bigint user_id FK
-        bigint certificate_id FK
-        boolean is_public
-        datetime earned_at
-    }
-    
-    %% 콘텐츠 도메인
-    News {
-        bigint id PK
-        varchar title
-        text content
-        varchar source_url
-        varchar image_url
-        text ai_summary
-        datetime published_at
-        datetime created_at
-    }
-    
-    Cinema {
-        bigint id PK
-        varchar title
-        text description
-        varchar youtube_url
-        varchar thumbnail_url
-        text ai_summary
-        datetime published_at
-        datetime created_at
-    }
-    
-    %% 기타
-    Suggestion {
-        bigint id PK
-        bigint user_id FK
-        varchar title
-        text content
-        boolean is_public
-        varchar status
-        datetime created_at
-    }
-    
-    DeleteLog {
-        bigint id PK
-        varchar table_name
-        bigint record_id
-        text original_data
-        varchar deleted_by
-        varchar reason
-        datetime deleted_at
-    }
-    
-    File {
-        bigint id PK
-        varchar original_name
-        varchar stored_name
-        varchar file_path
-        varchar file_type
-        bigint file_size
-        varchar uploader_ip
-        datetime created_at
-    }
-    
-    %% 관계 정의
-    User ||--o{ DailyAttendance : has
-    User ||--o{ PointHistory : has
-    User ||--o{ Post : writes
-    User ||--o{ Comment : writes
-    User ||--o{ PostLike : likes
-    User ||--o{ CommentLike : likes
-    User ||--o{ PostReport : reports
-    User ||--o{ CommentReport : reports
-    User ||--o{ Message : "sends/receives"
-    User ||--o{ Notification : receives
-    User ||--o{ ChatMessage : sends
-    User ||--o{ ChatBan : "banned from"
-    User ||--o{ UserIcon : owns
-    User ||--o{ UserCertificate : earns
-    User ||--o{ Suggestion : suggests
-    
-    Post ||--o{ Comment : has
-    Post ||--o{ PostLike : receives
-    Post ||--o{ PostReport : "reported as"
-    
-    Comment ||--o{ Comment : "replies to"
-    Comment ||--o{ CommentLike : receives
-    Comment ||--o{ CommentReport : "reported as"
-    
-    ChatRoom ||--o{ ChatMessage : contains
-    ChatRoom ||--o{ ChatBan : "bans from"
-    
-    StellaIcon ||--o{ UserIcon : "purchased as"
-    Certificate ||--o{ UserCertificate : "earned as"
+    user |o..o{ posts : writer_id
+    posts |o..o{ comments : post_id
+    user ||..o{ comments : writer_id
+    comments |o..o{ comments : parent_id
+    posts |o..o{ file : post_id
+    posts ||..o{ post_likes : post_id
+    user |o..o{ post_likes : user_id
+    posts |o..o{ post_reports : post_id
+    user |o..o{ post_reports : user_id
+    comments ||..o{ comment_likes : comment_id
+    user ||..o{ comment_likes : user_id
+    comments |o..o{ comment_reports : comment_id
+    user |o..o{ comment_reports : user_id
+    posts ||..o{ post_blind_logs : post_id
 ```
 
-## 📋 테이블별 상세 설계
+- [Post](../src/main/java/com/byeolnight/entity/post/Post.java)는 `writer_id`로 작성자를 참조하지만 `NO_CONSTRAINT`를 지정한다. 회원 삭제 시 게시글을 함께 삭제하는 외래 키는 이 매핑에서 생성하지 않는다.
+- 댓글은 `parent_id`로 상위 댓글을 가리킨다. 첨부 파일은 게시글 작성 전에 업로드할 수 있어 `file.post_id`가 비어 있을 수 있다.
+- `posts.category`는 `NEWS`, `DISCUSSION`, `IMAGE`, `REVIEW`, `FREE`, `NOTICE`, `SUGGESTION`, `STARLIGHT_CINEMA` 중 하나를 문자열로 저장한다. 토론 주제는 `discussion_topic`으로 표시하고 의견글은 `origin_topic_id`에 원글 ID를 저장한다.
+- 삭제 여부와 공개 제한은 별개다. 게시글은 `is_deleted`, 댓글은 `deleted`로 삭제를 표시한다. 게시글의 `blinded`는 공개 제한 여부를, `blind_type`은 관리자 조치(`ADMIN_BLIND`), 신고(`REPORT_BLIND`), 검수 대기(`PENDING_REVIEW`) 중 그 사유를 나타낸다.
 
-### 핵심 테이블 스키마
+### 기존 게시글 마이그레이션
 
-#### User 테이블
-```sql
-CREATE TABLE user (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    email VARCHAR(255) NOT NULL,
-    password VARCHAR(255),
-    nickname VARCHAR(8) NOT NULL,
-    profile_image_url VARCHAR(500),
-    social_provider VARCHAR(20),
-    social_provider_id VARCHAR(255),
-    role ENUM('USER', 'ADMIN') NOT NULL DEFAULT 'USER',
-    status ENUM('ACTIVE', 'BANNED', 'SUSPENDED', 'WITHDRAWN') NOT NULL DEFAULT 'ACTIVE',
-    nickname_changed BOOLEAN NOT NULL DEFAULT FALSE,
-    nickname_updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    last_login_at DATETIME,
-    login_fail_count INT NOT NULL DEFAULT 0,
-    account_locked BOOLEAN NOT NULL DEFAULT FALSE,
-    last_failed_login DATETIME,
-    ban_reason VARCHAR(255),
-    points INT NOT NULL DEFAULT 0,
-    equipped_icon_id BIGINT,
-    equipped_icon_name VARCHAR(50),
-    withdrawal_reason VARCHAR(255),
-    withdrawn_at DATETIME,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    
-    INDEX idx_email (email),
-    INDEX idx_nickname (nickname),
-    INDEX idx_status (status),
-    INDEX idx_created_at (created_at),
-    UNIQUE KEY uk_user_social_identity (social_provider, social_provider_id)
-);
+| SQL | 변경 범위 |
+| --- | --- |
+| [검수 상태 확장](../db/migration/20260928_expand_posts_blind_type.sql) | 기존 MySQL ENUM에 없는 검수 상태도 저장할 수 있도록 `posts.blind_type`을 `VARCHAR(32) NULL`로 변경한다. |
+| [뉴스·별빛시네마 공개](../db/migration/20261001_publish_collected_content.sql) | 삭제되지 않은 `NEWS`, `STARLIGHT_CINEMA` 중 검수 대기 게시글만 공개한다. |
+| [토론 주제 공개](../db/migration/20261002_publish_discussion_topics.sql) | 삭제되지 않은 검수 대기 `DISCUSSION` 중 `discussion_topic = 1`인 주제글만 공개한다. |
+
+## 회원과 활동 기록
+
+```mermaid
+erDiagram
+    user ||..o{ daily_attendance : user_id
+    user ||..o{ point_history : user_id
+    user ||..o{ user_icons : user_id
+    stella_icons ||..o{ user_icons : stella_icon_id
+    user ||..o{ user_certificates : user_id
+    user ||..o{ messages : sender_id
+    user ||..o{ messages : receiver_id
+    user ||..o{ notifications : user_id
+    user ||..o{ chat_participations : user_id
+    user ||..o{ suggestions : author_id
+    user |o..o{ suggestions : admin_id
 ```
 
-#### Posts 테이블
-```sql
-CREATE TABLE posts (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    writer_id BIGINT NOT NULL,
-    title VARCHAR(100) NOT NULL,
-    content VARCHAR(10000) NOT NULL,
-    category ENUM('NEWS', 'DISCUSSION', 'IMAGE', 'REVIEW', 'FREE', 'NOTICE', 'SUGGESTION', 'STARLIGHT_CINEMA') NOT NULL,
-    view_count INT NOT NULL DEFAULT 0,
-    like_count INT NOT NULL DEFAULT 0,
-    report_count INT NOT NULL DEFAULT 0,
-    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
-    blinded BOOLEAN NOT NULL DEFAULT FALSE,
-    blind_type ENUM('ADMIN_BLIND', 'REPORT_BLIND'),
-    blinded_by_admin_id BIGINT,
-    pinned BOOLEAN NOT NULL DEFAULT FALSE,
-    discussion_topic BOOLEAN NOT NULL DEFAULT FALSE,
-    origin_topic_id BIGINT,
-    created_at DATETIME NOT NULL,
-    updated_at DATETIME NOT NULL,
-    deleted_at DATETIME,
-    blinded_at DATETIME,
-    
-    FOREIGN KEY (writer_id) REFERENCES users(id) ON DELETE CASCADE,
-    INDEX idx_post_created_at (created_at),
-    INDEX idx_post_category_created (category, created_at),
-    INDEX idx_post_writer_created (writer_id, created_at),
-    INDEX idx_post_pinned_created (pinned, created_at)
-);
-```
+- [쪽지 삭제](../src/main/java/com/byeolnight/service/message/MessageService.java)는 `sender_deleted`와 `receiver_deleted`를 따로 기록한다. 한쪽만 지우면 상대방의 쪽지함에 남고, 양쪽이 모두 지우면 두 번째 삭제 요청에서 해당 행을 즉시 삭제한다.
+- 채팅 참여 일수는 회원별로 기록한다. [채팅 메시지](../src/main/java/com/byeolnight/entity/chat/ChatMessage.java)는 방과 발신자를 문자열 `room_id`, `sender`로 저장하고, `chat_bans`는 `username`으로 제재 대상을 기록한다.
+- 아이콘 소유권은 `user_icons`에서 상품과 회원을 연결한다. 인증서는 `user_certificates`에 `CertificateType` 값을 문자열로 저장한다.
 
-#### Messages 테이블
-```sql
-CREATE TABLE messages (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    sender_id BIGINT NOT NULL,
-    receiver_id BIGINT NOT NULL,
-    title VARCHAR(100) NOT NULL,
-    content TEXT NOT NULL,
-    is_read BOOLEAN NOT NULL DEFAULT FALSE,
-    sender_deleted BOOLEAN NOT NULL DEFAULT FALSE,
-    receiver_deleted BOOLEAN NOT NULL DEFAULT FALSE,
-    sender_deleted_at DATETIME,
-    receiver_deleted_at DATETIME,
-    read_at DATETIME,
-    created_at DATETIME NOT NULL,
-    
-    FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE,
-    FOREIGN KEY (receiver_id) REFERENCES users(id) ON DELETE CASCADE,
-    INDEX idx_receiver_created (receiver_id, created_at DESC),
-    INDEX idx_sender_created (sender_id, created_at DESC),
-    INDEX idx_conversation (sender_id, receiver_id, created_at DESC)
-);
-```
+## 중복 방지와 입력 검증
 
-## 🔍 인덱스 전략
+| 테이블 | 복합 유일 제약 | 목적 |
+| --- | --- | --- |
+| `user` | `(social_provider, social_provider_id)` | 이메일이 바뀌어도 같은 제공자의 동일 계정을 식별 |
+| `daily_attendance` | `(user_id, attendance_date)` | 회원별 하루 한 번 출석 |
+| `chat_participations` | `(user_id, participation_date)` | 회원별 일일 채팅 참여 기록 하나 유지 |
+| `post_likes` | `(user_id, post_id)` | 게시글 중복 좋아요 방지 |
+| `comment_likes`, `comment_reports` | 각각 `(comment_id, user_id)` | 같은 댓글에 대한 중복 좋아요와 중복 신고 방지 |
+| `user_icons` | `(user_id, stella_icon_id)` | 같은 아이콘 중복 보유 방지 |
 
-### 성능 최적화를 위한 복합 인덱스
+[User](../src/main/java/com/byeolnight/entity/user/User.java)에 선언한 유일 제약은 `uk_user_social_identity`다. 이메일과 닉네임에는 단일 열 유일 제약을 선언하지 않는다. 닉네임 길이 2~8자는 `@Size`로 검사하고, 포인트 차감 시 잔액은 `decreasePoints()`에서 확인한다. 게시글 신고 중복은 [PostReportService](../src/main/java/com/byeolnight/service/post/PostReportService.java)가 `existsByUserAndPost()`로 확인한다.
 
-| 테이블 | 인덱스 | 목적 |
-|--------|--------|------|
-| `posts` | `(category, created_at DESC)` | 카테고리별 최신 게시글 조회 |
-| `comments` | `(post_id, created_at DESC)` | 게시글별 댓글 조회 |
-| `chat_messages` | `(room_id, created_at DESC)` | 채팅방별 메시지 조회 |
-| `notifications` | `(user_id, is_read, created_at DESC)` | 사용자별 미읽은 알림 조회 |
-| `post_likes` | `(user_id, post_id)` | 중복 좋아요 방지 |
-| `user_icons` | `(user_id, is_equipped)` | 사용자 장착 아이콘 조회 |
+## 조회용 인덱스
 
-### 파티셔닝 고려사항
+아래는 엔티티의 `@Index` 선언 순서다. 삭제 여부나 상태를 먼저 비교하는 조회는 해당 열을 복합 인덱스 앞에 둔다.
+
+| 테이블 | 인덱스 | 열 순서 | 조회 용도 |
+| --- | --- | --- | --- |
+| `posts` | `idx_post_created_at` | `created_at` | 작성 시각 기준 목록 |
+| `posts` | `idx_post_category_created` | `is_deleted, category, created_at` | 카테고리별 최신 글 |
+| `posts` | `idx_post_writer_created` | `is_deleted, writer_id, created_at` | 작성자별 글 |
+| `posts` | `idx_post_pinned_created` | `pinned, created_at` | 고정 글 |
+| `comments` | `idx_comment_post_created` | `deleted, post_id, created_at` | 게시글별 댓글 |
+| `comments` | `idx_comment_parent` | `parent_id` | 답글 |
+| `comments` | `idx_comment_writer` | `writer_id` | 작성자별 댓글 |
+| `chat_messages` | `idx_chat_room_id` | `room_id, id DESC` | 방별 이전 메시지 |
+| `chat_messages` | `idx_chat_room_timestamp` | `is_blinded, room_id, timestamp` | 관리자 블라인드 조회 |
+| `chat_messages` | `idx_chat_timestamp` | `timestamp` | 시간 범위별 조회 |
+| `file` | `idx_file_status_created_at` | `status, createdAt` | 기한이 지난 임시 파일 조회 |
+
+[채팅 조회](../src/main/java/com/byeolnight/repository/chat/ChatMessageRepository.java)는 같은 방에서 `id < beforeId`인 메시지를 ID 역순으로 읽는다. `idx_chat_room_timestamp`는 첫 열이 `is_blinded`여서 방과 ID만으로 찾는 요청에 맞지 않는다. `idx_chat_room_id`는 방을 고정한 뒤 커서 위치부터 읽을 수 있다. 측정 결과는 [성능 최적화](./PERFORMANCE.md)에서 확인한다.
+
+테스트용 MySQL에서 다음 쿼리로 인덱스 이름과 실제 열 순서, 정렬 방향을 대조할 수 있다. 파일의 `createdAt`은 자바 선언명이므로 DB의 열 이름도 함께 확인한다.
 
 ```sql
--- 대용량 로그 테이블 월별 파티셔닝 예시
-CREATE TABLE delete_logs (
-    id BIGINT AUTO_INCREMENT,
-    table_name VARCHAR(50) NOT NULL,
-    record_id BIGINT NOT NULL,
-    original_data JSON,
-    deleted_by VARCHAR(255),
-    reason VARCHAR(500),
-    deleted_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    
-    PRIMARY KEY (id, deleted_at)
-) PARTITION BY RANGE (YEAR(deleted_at) * 100 + MONTH(deleted_at)) (
-    PARTITION p202401 VALUES LESS THAN (202402),
-    PARTITION p202402 VALUES LESS THAN (202403),
-    -- ... 월별 파티션 계속
-    PARTITION p_future VALUES LESS THAN MAXVALUE
-);
+SELECT table_name, index_name, seq_in_index, column_name, collation, non_unique
+FROM information_schema.statistics
+WHERE table_schema = DATABASE()
+  AND table_name IN ('user', 'posts', 'comments', 'chat_messages', 'file')
+ORDER BY table_name, index_name, seq_in_index;
 ```
 
-## 🔐 데이터 보안 및 제약조건
+## 자동 정리 조건
 
-### 중요 제약조건
+[앱의 기본 시간대](../src/main/java/com/byeolnight/ByeolnightApplication.java)는 서울이다. 아래 시각은 Spring 스케줄러의 일일 실행 예정 시각이며, 정리 조건은 각 작업이 조회하는 대상을 뜻한다.
 
-```sql
--- 사용자 포인트는 음수가 될 수 없음
-ALTER TABLE users ADD CONSTRAINT chk_points_positive CHECK (points >= 0);
+| 시각 | 대상 | 조건과 처리 |
+| --- | --- | --- |
+| 08시 | [게시글과 댓글](../src/main/java/com/byeolnight/service/PostCleanupScheduler.java) | 삭제 표시가 있고 `deleted_at`이 30일보다 오래된 글과 댓글을 물리 삭제 대상으로 조회한다. 만료 게시글이 없으면 메서드가 종료되어 댓글 정리도 건너뛴다. |
+| 10시 | [잔여 쪽지](../src/main/java/com/byeolnight/repository/MessageRepository.java) | 양쪽 삭제 표시가 모두 남아 있는 행 중 어느 한쪽의 삭제 시각이라도 3년이 지난 경우만 조회한다. |
+| 10시 | [탈퇴·차단 계정](../src/main/java/com/byeolnight/service/user/WithdrawnUserCleanupService.java) | `withdrawn_at`이 2년보다 오래된 `WITHDRAWN`, `BANNED` 계정을 삭제 대상으로 조회한다. |
+| 12시 | 탈퇴 계정 | 탈퇴 후 30일이 지난 `WITHDRAWN` 계정의 이메일과 닉네임을 마스킹한다. |
+| 18시 | [임시 이미지](../src/main/java/com/byeolnight/service/file/OrphanImageCleanupService.java) | 생성 후 7일이 지난 `PENDING` 파일은 S3 객체 삭제에 성공한 뒤 DB 행을 삭제한다. |
 
--- 로그인 실패 횟수 제한
-ALTER TABLE users ADD CONSTRAINT chk_login_fail_count CHECK (login_fail_count >= 0 AND login_fail_count <= 10);
+알림, 로그인 로그, 삭제 로그, 채팅 메시지에는 앱 스케줄러에서 정한 일괄 삭제·보관 기한이 없다.
 
--- 게시글 카테고리는 정의된 값만 허용 (ENUM으로 이미 제한됨)
--- 알림 타입 제한
-ALTER TABLE notifications ADD CONSTRAINT chk_notification_type 
-CHECK (type IN ('COMMENT', 'MESSAGE', 'LIKE', 'REPORT', 'SYSTEM'));
-
--- 닉네임 길이 제한
-ALTER TABLE users ADD CONSTRAINT chk_nickname_length CHECK (CHAR_LENGTH(nickname) BETWEEN 2 AND 8);R TABLE users ADD CONSTRAINT chk_points_positive CHECK (points >= 0);
-
--- 로그인 실패 횟수 제한
-ALTER TABLE users ADD CONSTRAINT chk_login_fail_count CHECK (login_fail_count >= 0 AND login_fail_count <= 10);
-
--- 게시글 카테고리 제한
-ALTER TABLE posts ADD CONSTRAINT chk_category CHECK (category IN ('GENERAL', 'NOTICE', 'QNA', 'FREE'));
-
--- 알림 타입 제한
-ALTER TABLE notifications ADD CONSTRAINT chk_notification_type 
-CHECK (type IN ('COMMENT', 'MESSAGE', 'LIKE', 'REPORT', 'SYSTEM'));
-```
-
-### 데이터 암호화
-
-```sql
--- 민감한 개인정보 암호화 (실제 구현 시)
--- phone 필드는 AES 암호화 적용
--- email은 해시 인덱스와 원본 분리 저장 고려
-```
-
-## 📊 데이터 생명주기 관리
-
-### 자동 정리 정책
-
-| 데이터 유형 | 보관 기간 | 정리 방식 |
-|------------|-----------|-----------|
-| **쪽지** | 3년 | 양쪽 모두 삭제 시 즉시, 아니면 3년 후 자동 삭제 |
-| **알림** | 30일 | 읽음 여부 관계없이 30일 후 자동 삭제 |
-| **로그인 로그** | 1년 | 월별 파티션으로 관리, 1년 후 아카이브 |
-| **삭제 로그** | 5년 | 법적 요구사항 고려하여 장기 보관 |
-| **채팅 메시지** | 1년 | 1년 후 요약 통계만 보관 |
-
-### 정리 스케줄러 예시
-
-```sql
--- 매일 자정 실행되는 정리 작업
--- 1. 30일 지난 알림 삭제
-DELETE FROM notifications WHERE created_at < DATE_SUB(NOW(), INTERVAL 30 DAY);
-
--- 2. 3년 지난 양쪽 삭제 쪽지 정리
-DELETE FROM messages 
-WHERE sender_deleted = TRUE 
-  AND receiver_deleted = TRUE 
-  AND created_at < DATE_SUB(NOW(), INTERVAL 3 YEAR);
-
--- 3. 1년 지난 채팅 메시지 아카이브
-INSERT INTO chat_messages_archive 
-SELECT * FROM chat_messages 
-WHERE created_at < DATE_SUB(NOW(), INTERVAL 1 YEAR);
-```
-
-## 🚀 성능 모니터링
-
-### 주요 모니터링 쿼리
-
-```sql
--- 1. 느린 쿼리 식별
-SELECT * FROM information_schema.PROCESSLIST 
-WHERE TIME > 5 AND COMMAND != 'Sleep';
-
--- 2. 인덱스 사용률 확인
-SELECT 
-    TABLE_NAME,
-    INDEX_NAME,
-    CARDINALITY,
-    NULLABLE
-FROM information_schema.STATISTICS 
-WHERE TABLE_SCHEMA = 'byeolnight'
-ORDER BY TABLE_NAME, SEQ_IN_INDEX;
-
--- 3. 테이블 크기 모니터링
-SELECT 
-    TABLE_NAME,
-    ROUND(((DATA_LENGTH + INDEX_LENGTH) / 1024 / 1024), 2) AS 'Size (MB)',
-    TABLE_ROWS
-FROM information_schema.TABLES 
-WHERE TABLE_SCHEMA = 'byeolnight'
-ORDER BY (DATA_LENGTH + INDEX_LENGTH) DESC;
-```
-
----
-
-👉 관련 문서: [02. 도메인 모델 개요](./02_domain-model.md) | [05. 성능 최적화 전략](./05_optimizations.md)
+[잔여 쪽지 정리](../src/main/java/com/byeolnight/service/message/MessageCleanupService.java)는 삭제 로그의 실행자 ID로 `null`을 전달한다. [DeleteLog.deletedBy](../src/main/java/com/byeolnight/entity/log/DeleteLog.java)의 `nullable = false` 제약 때문에 이 정기 작업은 실패할 수 있다.

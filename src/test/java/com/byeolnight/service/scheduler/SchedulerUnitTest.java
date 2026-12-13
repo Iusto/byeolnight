@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SchedulerUnitTest {
 
     @Test
-    @DisplayName("크론 표현식 검증 - 매일 8시 실행")
+    @DisplayName("게시글·뉴스·토론·쪽지 정리 시각 검증")
     void testCronExpressions() {
         // 게시글 정리: 매일 8시
         CronExpression postCleanup = CronExpression.parse("0 0 8 * * *");
@@ -27,8 +27,8 @@ class SchedulerUnitTest {
         // 토론 주제: 매일 8시 5분
         CronExpression discussion = CronExpression.parse("0 5 8 * * *");
         
-        // 쪽지 정리: 매일 8시
-        CronExpression messageCleanup = CronExpression.parse("0 0 8 * * ?");
+        // 쪽지는 매일 10시에 정리
+        CronExpression messageCleanup = CronExpression.parse("0 0 10 * * ?");
         
         LocalDateTime now = LocalDateTime.of(2024, 1, 1, 7, 59, 59);
         ZonedDateTime zonedNow = now.atZone(ZoneId.systemDefault());
@@ -42,7 +42,7 @@ class SchedulerUnitTest {
         assertThat(nextNews.getHour()).isEqualTo(8);
         assertThat(nextDiscussion.getHour()).isEqualTo(8);
         assertThat(nextDiscussion.getMinute()).isEqualTo(5);
-        assertThat(nextMessage.getHour()).isEqualTo(8);
+        assertThat(nextMessage.getHour()).isEqualTo(10);
     }
 
     @Test
@@ -109,10 +109,10 @@ class SchedulerUnitTest {
     }
 
     @Test
-    @DisplayName("소셜 계정 정리 스케줄러 시간 검증")
-    void testSocialAccountCleanupSchedule() {
-        // 개인정보 마스킹: 매일 9시
-        CronExpression masking = CronExpression.parse("0 0 9 * * *");
+    @DisplayName("탈퇴 회원 마스킹과 정리 시각 검증")
+    void 탈퇴_회원_정리_시각() {
+        // 개인정보는 매일 12시에 마스킹
+        CronExpression masking = CronExpression.parse("0 0 12 * * *");
         
         // 계정 완전 삭제: 매일 10시
         CronExpression deletion = CronExpression.parse("0 0 10 * * *");
@@ -123,7 +123,7 @@ class SchedulerUnitTest {
         ZonedDateTime nextMasking = masking.next(zonedNow);
         ZonedDateTime nextDeletion = deletion.next(zonedNow);
         
-        assertThat(nextMasking.getHour()).isEqualTo(9);
+        assertThat(nextMasking.getHour()).isEqualTo(12);
         assertThat(nextDeletion.getHour()).isEqualTo(10);
     }
 
