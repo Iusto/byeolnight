@@ -285,6 +285,10 @@ public class TestMockConfig {
 ./gradlew test --tests "com.byeolnight.repository.post.PostRepositoryTest"
 ```
 
+### 천문대 지도 회귀 테스트
+
+월간 점검은 Python `unittest`로, 브라우저의 응답 검증과 장애 시 목록 복구는 Node.js `node:test`로 확인한다. [테스트별 검증 범위와 실행 방법](./17_observatory-automation.md#6-테스트와-재현) · [CI 워크플로](../.github/workflows/ci.yml)
+
 ### 2026-12-10 이전 준비 검증
 
 - 앱 회귀 테스트 336개가 모두 통과했다(실패·오류·건너뜀 0). 별도 MySQL·Redis·Config Server를 사용한 로컬 통합 환경에서 REST API, OpenAPI 문서 155개 경로, 로그인 쿠키와 인증 채팅 송수신을 확인했다.
@@ -305,7 +309,7 @@ BUILD SUCCESSFUL
 
 ## 🚀 다음 단계
 
-- **Frontend 단위 테스트**: Vitest 기반 훅/컴포넌트 테스트 추가 (현재 빌드 체크만 존재)
+- **프런트엔드 테스트 확대** · Vitest 기반 훅과 컴포넌트 테스트 추가
 - **E2E 테스트**: 주요 사용자 플로우 전체 검증
 
 ---
