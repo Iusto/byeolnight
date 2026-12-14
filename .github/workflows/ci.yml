@@ -96,6 +96,55 @@ jobs:
           "SELECT COUNT(*) FROM posts WHERE category='DISCUSSION' AND discussion_topic=1 AND blinded=0 AND blind_type IS NULL")" = "1"
         mysql --protocol=TCP -h 127.0.0.1 -uroot -ptest byeolnight_test -e "DROP TABLE posts"
 
+    - name: 이미지 파일 S3 키 마이그레이션 검증
+      run: |
+        set -euo pipefail
+        export MYSQL_PWD="$SPRING_DATASOURCE_PASSWORD"
+        run_mysql() { mysql --protocol=TCP -h 127.0.0.1 -uroot -Ns "$@"; }
+        run_mysql -e 'CREATE DATABASE file_migration_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci'
+        trap 'run_mysql -e "DROP DATABASE file_migration_test"' EXIT
+        file_sql() { run_mysql file_migration_test "$@"; }
+        migrate_file() { file_sql < db/migration/20261214_unify_file_s3_key.sql; }
+        check_columns() {
+          test "$(file_sql -e "SELECT GROUP_CONCAT(COLUMN_NAME ORDER BY ORDINAL_POSITION)
+            FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='file'")" = 'id,s3_key'
+        }
+
+        # 신규 DB에서는 테이블을 만들지 않는다.
+        migrate_file
+        file_sql <<'SQL'
+        CREATE TABLE `file` (id BIGINT PRIMARY KEY, s3key VARCHAR(255) NOT NULL, s3_key VARCHAR(255) NOT NULL);
+        INSERT INTO `file` VALUES (1, 'Old.jpg', ''), (2, '', 'new.jpg'), (3, '', ''),
+                                (4, 'same.jpg', 'same.jpg'), (5, 'Sky.jpg', 'sky.jpg');
+        SQL
+
+        # 대소문자만 달라도 충돌이다. 앞서 복사한 값까지 롤백해야 한다.
+        if error=$(migrate_file 2>&1); then
+          echo '서로 다른 S3 키가 있는데도 마이그레이션이 성공했습니다.'
+          exit 1
+        fi
+        [[ "$error" == *'45000'* ]] || { echo "$error"; exit 1; }
+        test "$(file_sql -e "SELECT COUNT(*) FROM \`file\`
+          WHERE (id=1 AND CAST(s3key AS BINARY)='Old.jpg' AND CAST(s3_key AS BINARY)='')
+             OR (id=5 AND CAST(s3key AS BINARY)='Sky.jpg' AND CAST(s3_key AS BINARY)='sky.jpg')")" = '2'
+
+        file_sql -e 'DELETE FROM `file` WHERE id=5'
+        migrate_file
+        migrate_file
+        check_columns
+        file_sql -e "INSERT INTO \`file\` (id, s3_key) VALUES (5, 'added.jpg')"
+        test "$(file_sql -e 'SELECT GROUP_CONCAT(s3_key ORDER BY id) FROM `file`')" = 'Old.jpg,new.jpg,,same.jpg,added.jpg'
+
+        # 구 컬럼만 있는 DB에서도 키를 그대로 유지한다.
+        file_sql <<'SQL'
+        DROP TABLE `file`;
+        CREATE TABLE `file` (id BIGINT PRIMARY KEY, s3key VARCHAR(255) NOT NULL);
+        INSERT INTO `file` VALUES (1, 'Legacy.jpg');
+        SQL
+        migrate_file
+        check_columns
+        test "$(file_sql -e 'SELECT s3_key FROM `file`')" = 'Legacy.jpg'
+
     - name: 테스트 및 빌드
       env:
         GRADLE_OPTS: "-Xmx2g -XX:MaxMetaspaceSize=512m"

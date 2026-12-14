@@ -27,7 +27,7 @@ public class File {
     @Column(nullable = false)
     private String originalName; // 원본 파일명 (예: "내사진.png")
 
-    @Column(nullable = false)
+    @Column(name = "s3_key", nullable = false)
     private String s3Key; // S3 내 저장 경로 및 파일명 (예: "posts/uuid_내사진.png")
 
     @Column(nullable = false, length = 2000)
