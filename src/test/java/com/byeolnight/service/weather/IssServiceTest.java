@@ -1,7 +1,6 @@
 package com.byeolnight.service.weather;
 
 import com.byeolnight.dto.weather.IssObservationResponse;
-import com.github.amsacode.predict4java.TLE;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.*;
@@ -12,8 +11,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import uk.me.g4dpz.satellite.GroundStationPosition;
+import uk.me.g4dpz.satellite.PassPredictor;
+import uk.me.g4dpz.satellite.SatelliteFactory;
+import uk.me.g4dpz.satellite.TLE;
 
 import java.lang.reflect.Method;
+import java.time.Instant;
+import java.util.Date;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.BDDMockito.*;
@@ -133,6 +138,23 @@ class IssServiceTest {
     @Nested
     @DisplayName("SGP4 패스 계산")
     class Sgp4PassCalculation {
+
+        @Test
+        @DisplayName("같은 TLE와 기준 시각에서 기존 배포판의 서울 통과 예보와 고도를 유지한다")
+        void 기준시각의_서울_통과_예보를_유지한다() throws Exception {
+            TLE tle = new TLE(TEST_TLE_LINES);
+            var observer = new GroundStationPosition(37.5665, 126.9780, 0);
+            var time = Date.from(Instant.parse("2008-09-20T12:00:00Z"));
+
+            var pass = new PassPredictor(tle, observer).nextSatPass(time);
+            var position = SatelliteFactory.createSatellite(tle).getPosition(observer, time);
+
+            assertThat(pass.getStartTime().toInstant()).isEqualTo(Instant.parse("2008-09-20T12:14:50Z"));
+            assertThat(pass.getEndTime().toInstant()).isEqualTo(Instant.parse("2008-09-20T12:23:10Z"));
+            assertThat(pass.getAosAzimuth()).isEqualTo(281);
+            assertThat(pass.getMaxEl()).isCloseTo(11.138, within(0.001));
+            assertThat(position.getAltitude()).isCloseTo(357.484, within(0.001));
+        }
 
         @Test
         @DisplayName("서울 좌표로 ISS 패스를 계산하면 유효한 결과를 반환")

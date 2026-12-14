@@ -1,12 +1,12 @@
 package com.byeolnight.service.weather;
 
-import com.github.amsacode.predict4java.TLE;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import uk.me.g4dpz.satellite.TLE;
 
 import java.net.URI;
 import java.net.http.*;

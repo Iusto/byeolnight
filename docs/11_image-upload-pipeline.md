@@ -42,6 +42,12 @@ sequenceDiagram
 
 수정 요청에서 빠진 첨부는 서버에서 삭제되므로 [본문의 이미지 주소](../byeolnight-frontend/src/components/post/postMarkdown.ts)와 첨부의 URL을 비교할 때 크기 정보를 분리한다. 처음부터 본문 밖에 있던 첨부는 사용자가 직접 삭제할 때까지 유지한다.
 
+## 이미지 업로드 시 MySQL 오류 1364
+
+[2026년 12월 14일 장애](https://github.com/Iusto/byeolnight/pull/198)에서는 이미지 업로드 요청이 HTTP 500으로 끝났다. 앱 로그와 `file` 테이블을 대조하니 Hibernate의 기본 이름 변환이 바뀌면서 `s3key`와 `s3_key`가 모두 필수 컬럼으로 남아 있었다. 앱이 새 컬럼에만 값을 쓰자 MySQL이 저장을 거부했다.
+
+[파일 엔티티](../src/main/java/com/byeolnight/entity/file/File.java)에 `s3_key`를 명시했다. [마이그레이션](../db/migration/20261214_unify_file_s3_key.sql)은 구 컬럼만 있으면 이름을 바꾼다. 두 컬럼이 공존하면 빈 새 컬럼에만 키를 복사한다. 대소문자와 끝 공백까지 바이트 단위로 대조해 값이 다르면 복사를 롤백하고, 일치할 때만 구 컬럼을 제거한다. 양쪽이 모두 빈 행은 그대로 둔다.
+
 ## 주요 구현
 
 | 역할 | 파일 |
@@ -58,4 +64,5 @@ sequenceDiagram
 
 - `SecureS3ServiceTest`: 허용하지 않는 형식과 확장자·Content-Type 불일치가 S3 서비스 호출 전에 거부되는지 확인한다.
 - `S3ServiceTest`: 검열 거부 또는 Vision API 오류 시 S3 클라이언트를 열거나 File 레코드를 저장하지 않는지 확인한다.
-- 프론트는 `npm run type-check`, `npm run lint`, `npm run build`로 multipart 업로드 계약을 검증한다.
+- [MySQL CI](../.github/workflows/ci.yml)는 키 충돌 시 롤백, 마이그레이션 재실행, 구 컬럼만 있는 경우와 새 파일 저장을 검증한다.
+- [편집기 테스트](../byeolnight-frontend/test/postEditor.test.mjs)는 마크다운을 다시 편집할 때 이미지 크기와 원래 첨부 URL이 유지되는지, 삭제한 이미지만 빠지는지 확인한다.

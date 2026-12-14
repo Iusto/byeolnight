@@ -64,12 +64,15 @@ sh ./gradlew test --tests 'SchedulerCronExpressionTest'
 
 천문대 목록의 월간 점검은 [서버 cron](./07_deployment.md#천문대-목록-월간-점검)이 실행한다. Python `unittest`로 자료 수집·등록·수정·숨김·복원 규칙을 점검하고, Node.js `node:test`로 응답 검증과 장애 시 목록 복구를 확인한다. 실행 명령과 파일별 검증 범위는 [천문대 지도 테스트와 재현](./17_observatory-automation.md#6-테스트와-재현)에 있다.
 
-[CI 워크플로](../.github/workflows/ci.yml)는 `develop`과 `main` 브랜치의 푸시와 PR에서 백엔드 테스트, 천문대 회귀 테스트, 프런트엔드 빌드를 실행한다. 별도 MySQL 8에서 [SQL 마이그레이션](../db/migration/)을 적용하고 `blind_type` 컬럼과 뉴스·토론 공개 상태를 확인한다.
+[CI 워크플로](../.github/workflows/ci.yml)는 `develop`과 `main` 브랜치의 푸시와 PR에서 백엔드 테스트, 천문대와 [편집기 회귀 테스트](../byeolnight-frontend/test/postEditor.test.mjs), 프런트엔드 빌드를 실행한다. 별도 MySQL 8에서 [SQL 마이그레이션](../db/migration/)을 적용하고 `blind_type` 컬럼과 뉴스·토론 공개 상태를 확인한다.
 
 ## 이전 검증 기록
 
 | 시점 | 당시 확인한 결과 |
 |---|---|
+| 2026-12-14 앱과 Config Server | 앱 테스트 349건과 두 프로젝트 빌드가 통과했다. 고정 시각의 [ISS 통과 예보](../src/test/java/com/byeolnight/service/weather/IssServiceTest.java)와 임시 키를 사용한 [CloudFront 서명](../src/test/java/com/byeolnight/service/file/CloudFrontServiceTest.java)을 포함한다. |
+| 2026-12-14 게시글 편집 | Node.js 24와 pnpm 10.34.10에서 테스트 9건, 타입 검사, 린트와 빌드가 통과했다. 로그인과 업로드 응답을 모의 처리한 Chrome에서 기존 글 저장, 이미지 첨부와 크기 조절, 업로드 거절 후 재시도를 확인했다. |
+| 2026-12-14 의존성 점검 | 같은 OSV Maven 자료와 대조한 앱·Config Server 런타임 의존성의 일치 권고가 7건에서 0건으로 줄었다. pnpm 감사 결과는 운영 의존성 80건, 개발용 포함 149건에서 각각 0건으로 줄었다. 두 감사 모두 해당 시점에 알려진 패키지 버전 기준이다. |
 | 2026-12-10 Lightsail 이전 준비 | 앱 테스트 336건이 통과했다. 별도 MySQL·Redis·Config Server 환경에서 REST API, OpenAPI 155개 경로, 로그인 쿠키와 인증 채팅 송수신을 확인했다. |
 | 2026-12-10 데이터 검증 | MySQL 8.0.41에서 마이그레이션 3개를 검증했다. 복원 리허설에서 테이블 32개의 집계값을 대조했다. [최종 복원과 운영 전환 결과](./07_deployment.md#검증) |
 | 2026-12-10 프런트엔드 | Node.js 22.16.0과 npm 10.9.2에서 타입 검사·린트·빌드가 통과했다. Vite가 청크 크기 경고를 출력했다. |

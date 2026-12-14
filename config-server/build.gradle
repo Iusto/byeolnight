@@ -12,6 +12,11 @@ repositories {
     mavenCentral()
 }
 
+// Spring Boot 4.0.10의 관리 버전 이후 배포된 보안 패치
+ext['tomcat.version'] = '11.0.30'
+ext['httpclient5.version'] = '5.6.6'
+ext['httpcore5.version'] = '5.4.4'
+
 dependencyManagement {
     imports {
         mavenBom "org.springframework.cloud:spring-cloud-dependencies:2025.1.5"
