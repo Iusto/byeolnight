@@ -1,12 +1,14 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
-import TuiEditor from './TuiEditor';
+import PostEditor, { type PostEditorHandle } from './PostEditor';
+import { mergeImages, removeMarkdownImage, usedImages } from './postMarkdown';
 import ImageUploader from './ImageUploader';
 import MarkdownRenderer from './MarkdownRenderer';
-import { isValidImageUrl } from '../../utils/imageUtils';
+import { IMAGE_MIME_TYPES, isValidImageUrl } from '../../utils/imageUtils';
 import type { FileDto } from '../../types/file';
-import type { TuiEditorHandle } from './tuiEditorTypes';
+import { uploadImage } from '../../lib/s3Upload';
+import { getErrorMessage } from '../../types/api';
 
 interface PostFormProps {
   initialTitle?: string;
@@ -46,43 +48,20 @@ export default function PostForm({
   const [content, setContent] = useState(initialContent);
 
   const [category, setCategory] = useState(initialCategory);
-  const [uploadedImages, setUploadedImages] = useState<FileDto[]>(initialImages);
+  const [imageCatalog, setImageCatalog] = useState<FileDto[]>(initialImages);
+  const [originalAttachments, setOriginalAttachments] = useState(() => {
+    const linked = new Set(usedImages(initialImages, initialContent, new Set()).map(image => image.url));
+    return new Set(initialImages.map(image => image.url).filter(url => !linked.has(url)));
+  });
+  // 편집기에서 이미지를 지웠다가 실행 취소해도 업로드 키를 복원할 수 있도록 기록은 유지한다.
+  const uploadedImages = useMemo(
+    () => usedImages(imageCatalog, content, originalAttachments),
+    [imageCatalog, content, originalAttachments],
+  );
   const [isImageValidating, setIsImageValidating] = useState(false);
-  const [validationAlert, setValidationAlert] = useState<{message: string, type: 'success' | 'error' | 'warning', imageUrl?: string} | null>(null);
-  const editorRef = useRef<TuiEditorHandle>(null);
-  const imageSyncTimerRef = useRef<ReturnType<typeof setTimeout>>();
-
-  // 이미지 동기화를 debounce (300ms)하여 빠른 입력 시 성능 저하 방지
-  const syncImagesDebounced = useCallback((newContent: string) => {
-    if (imageSyncTimerRef.current) {
-      clearTimeout(imageSyncTimerRef.current);
-    }
-    imageSyncTimerRef.current = setTimeout(() => {
-      try {
-        const currentImageUrls = (newContent.match(/!\[[^\]]*\]\([^)]+\)/g) || [])
-          .map(match => {
-            const urlMatch = match.match(/\(([^)]+)\)/);
-            return urlMatch ? urlMatch[1].replace(/\s+"[^"]*"$/, '') : null;
-          })
-          .filter(Boolean);
-
-        setUploadedImages(prev =>
-          prev.filter(image => currentImageUrls.includes(image.url))
-        );
-      } catch (error) {
-        console.error('이미지 동기화 중 오류:', error);
-      }
-    }, 300);
-  }, []);
-
-  // cleanup timer on unmount
-  useEffect(() => {
-    return () => {
-      if (imageSyncTimerRef.current) {
-        clearTimeout(imageSyncTimerRef.current);
-      }
-    };
-  }, []);
+  const [validationError, setValidationError] = useState('');
+  const uploading = useRef(false);
+  const editorRef = useRef<PostEditorHandle>(null);
 
   // 초기값 설정
   useEffect(() => {
@@ -91,89 +70,70 @@ export default function PostForm({
     }
   }, [fixedCategory, isFixedCategory]);
 
-
-
   // 백엔드 @Size 검증과 동일하게 raw 마크다운 길이 사용
   const contentLength = content.length;
 
-  // 에디터에 이미지 삽입 함수
-  const insertImageToEditor = (imageData: FileDto | string, altText: string) => {
-    const imageUrl = typeof imageData === 'string' ? imageData : imageData.url;
-    
-    if (!isValidImageUrl(imageUrl)) {
-      setValidationAlert({
-        message: '유효하지 않은 이미지 URL입니다.',
-        type: 'error'
-      });
+  // 파일 선택·붙여넣기·드롭 모두 서버 검열에 성공한 뒤 한 번만 삽입한다.
+  const handleUpload = async (file: File) => {
+    if (uploading.current || isSubmitting) return;
+    if (!IMAGE_MIME_TYPES.includes(file.type)) {
+      setValidationError(t('editor.unsupported_image'));
       return;
     }
-    
+
+    uploading.current = true;
+    setIsImageValidating(true);
+    setValidationError('');
     try {
-      if (editorRef.current?.getInstance) {
-        const instance = editorRef.current.getInstance();
-        if (instance) {
-          instance.exec('addImage', { imageUrl, altText });
-          setTimeout(() => {
-            const newContent = instance.getMarkdown();
-            setContent(newContent);
-          }, 100);
-        }
-      } else {
-        setContent(prev => prev + `![${altText}](${imageUrl})\n`);
+      const image = await uploadImage(file);
+      if (!isValidImageUrl(image.url) || !editorRef.current?.insertImage(image)) {
+        throw new Error(t('editor.insert_failed'));
       }
+      const { url, s3Key, originalName } = image;
+      setImageCatalog(previous => mergeImages([...previous, { url, s3Key, originalName }]));
     } catch (error) {
-      console.error('이미지 삽입 중 오류:', error);
-      setContent(prev => prev + `![${altText}](${imageUrl})\n`);
-      setValidationAlert({
-        message: '이미지 삽입 중 오류가 발생했습니다.',
-        type: 'error'
-      });
+      setValidationError(getErrorMessage(error));
+    } finally {
+      uploading.current = false;
+      setIsImageValidating(false);
     }
   };
 
-  const removeImage = (index: number) => {
-    const imageToRemove = uploadedImages[index];
-    if (!imageToRemove) return;
-    
-    try {
-      if (editorRef.current?.getInstance) {
-        const instance = editorRef.current.getInstance();
-        if (instance) {
-          const currentContent = instance.getMarkdown();
-          const escapedUrl = imageToRemove.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-          const imgRegex = new RegExp(`!\\[[^\\]]*\\]\\(${escapedUrl}(?:\\s+"[^"]*")?\\)`, 'gi');
-          const newContent = currentContent.replace(imgRegex, '').replace(/\n\n+/g, '\n\n');
-          
-          instance.setMarkdown(newContent);
-          setContent(newContent);
-        }
-      }
-    } catch (error) {
-      console.error('에디터에서 이미지 제거 중 오류:', error);
+  const handleTransfer = (event: React.ClipboardEvent | React.DragEvent) => {
+    const transfer = 'clipboardData' in event ? event.clipboardData : event.dataTransfer;
+    const files = Array.from(transfer.files).filter(item => item.type.startsWith('image/'));
+    if (!files.length) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (files.length > 1 || uploading.current) {
+      setValidationError(t('editor.single_upload'));
+      return;
     }
-    
-    setUploadedImages(prev => prev.filter((_, i) => i !== index));
+    void handleUpload(files[0]);
+  };
+
+  const removeImage = (file: FileDto) => {
+    setContent(previous => removeMarkdownImage(previous, file));
+    setOriginalAttachments(previous => {
+      const remaining = new Set(previous);
+      remaining.delete(file.url);
+      return remaining;
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (isSubmitting) return;
+    if (isSubmitting || uploading.current) return;
     
     // 길이 검증
     if (title.length > 100) {
-      setValidationAlert({
-        message: '제목은 100자를 초과할 수 없습니다.',
-        type: 'error'
-      });
+      setValidationError(t('editor.title_too_long'));
       return;
     }
     
     if (content.length > 10000) {
-      setValidationAlert({
-        message: '내용은 10,000자를 초과할 수 없습니다.',
-        type: 'error'
-      });
+      setValidationError(t('editor.content_too_long'));
       return;
     }
 
@@ -181,7 +141,7 @@ export default function PostForm({
       title,
       content,
       category,
-      images: uploadedImages
+      images: uploadedImages.map(({ originalName, s3Key, url }) => ({ originalName, s3Key, url }))
     });
   };
 
@@ -208,52 +168,30 @@ export default function PostForm({
       <div>
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-3 gap-2 sm:gap-0">
           <label className="text-sm font-medium text-gray-300 mobile-text">{t('post.content')}</label>
-          <ImageUploader
-            setUploadedImages={setUploadedImages}
-            onImageInsert={insertImageToEditor}
-            isImageValidating={isImageValidating}
-            setIsImageValidating={setIsImageValidating}
-            validationAlert={validationAlert}
-            setValidationAlert={setValidationAlert}
-          />
+          <ImageUploader onUpload={handleUpload} uploading={isImageValidating} />
         </div>
-        <div className="rounded-xl overflow-hidden border border-slate-600/50 quill-wrapper">
-          <div className="quill-container" style={{ height: window.innerWidth <= 768 ? '350px' : '500px', display: 'flex', flexDirection: 'column' }}>
-            <TuiEditor
-              ref={editorRef}
-              value={content}
-              onChange={(newContent) => {
-                setContent(newContent);
-                syncImagesDebounced(newContent);
-              }}
-              placeholder={t('home.content_placeholder')}
-              height={window.innerWidth <= 768 ? '350px' : '500px'}
-              onImageUploaded={(imageData) => {
-                setUploadedImages(prev => [...prev, {
-                  originalName: imageData.originalName,
-                  s3Key: imageData.s3Key,
-                  url: imageData.url,
-                }]);
-              }}
-            />
-            <div className="text-right text-xs sm:text-sm mt-1">
-              <span className={`mobile-caption ${contentLength > 9000 ? (contentLength > 10000 ? 'text-red-400' : 'text-yellow-400') : 'text-gray-400'}`}>
-                {contentLength}/10,000자
-                {contentLength > 9000 && contentLength <= 10000 && (
-                  <span className="text-yellow-400 ml-1">(제한에 근접함)</span>
-                )}
-                {contentLength > 10000 && (
-                  <span className="text-red-400 ml-1">(제한 초과)</span>
-                )}
-              </span>
-            </div>
+        {validationError && (
+          <div role="alert" className="mb-3 rounded-lg bg-red-500/10 p-3 text-sm text-red-300 whitespace-pre-line">
+            {validationError}
           </div>
+        )}
+        <div
+          onPasteCapture={handleTransfer}
+          onDropCapture={handleTransfer}
+          onDragOver={event => {
+            if (event.dataTransfer.types.includes('Files')) event.preventDefault();
+          }}
+        >
+          <PostEditor ref={editorRef} value={content} onChange={setContent} />
         </div>
-        
+        <div className={`text-right text-xs sm:text-sm mt-1 ${contentLength > 10000 ? 'text-red-400' : contentLength > 9000 ? 'text-yellow-400' : 'text-gray-400'}`}>
+          {contentLength}/10,000
+        </div>
+
         {/* Markdown 미리보기 */}
         {content && (
           <div className="mt-4 p-4 bg-slate-800/30 rounded-xl border border-slate-700/50">
-            <h3 className="text-sm font-medium text-gray-300 mb-3">📝 미리보기:</h3>
+            <h3 className="text-sm font-medium text-gray-300 mb-3">📝 {t('editor.preview')}</h3>
             <MarkdownRenderer content={content} />
           </div>
         )}
@@ -301,9 +239,9 @@ export default function PostForm({
         )}
       </div>
 
-      {(error || validationAlert) && (
+      {error && (
         <div className="p-3 sm:p-4 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-sm mobile-card-compact mobile-text">
-          {error || validationAlert?.message}
+          {error}
         </div>
       )}
       
@@ -337,8 +275,8 @@ export default function PostForm({
             </span>
           </h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 mobile-grid-2">
-            {uploadedImages.map((image, index) => (
-              <div key={index} className="relative group">
+            {uploadedImages.map(image => (
+              <div key={image.url} className="relative group">
                 <img
                   src={image.url}
                   alt={image.originalName}
@@ -350,7 +288,8 @@ export default function PostForm({
                 />
                 <button
                   type="button"
-                  onClick={() => removeImage(index)}
+                  aria-label={t('editor.remove_image', { name: image.originalName })}
+                  onClick={() => removeImage(image)}
                   className="absolute -top-2 -right-2 bg-red-600 hover:bg-red-700 text-white rounded-full w-7 h-7 flex items-center justify-center text-sm font-bold shadow-lg z-20 transition-all duration-200 transform hover:scale-110"
                 >
                   ×

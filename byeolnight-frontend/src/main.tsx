@@ -7,7 +7,6 @@ import { ConfirmProvider } from './contexts/ConfirmContext'
 import App from './App'
 import './index.css'
 import './styles/stellar-animations.css'
-import './styles/tui-editor.css'
 
 // React Query 설정
 const queryClient = new QueryClient({

@@ -1,8 +1,10 @@
-import type { LinkMdNode, PluginInfo, PluginNodeViews } from '@toast-ui/editor';
+import type { NodeViewRenderer } from '@tiptap/core';
+import { Image } from '@tiptap/extension-image';
 import { getImageDimensions } from '../../utils/imageUtils';
+import { imageMarkdown } from './postMarkdown';
 
 export default function createImageResizePlugin(getLabel: () => string) {
-  const imageView: PluginNodeViews = (initialNode, view, getPos) => {
+  const imageView: NodeViewRenderer = ({ node: initialNode, view, getPos }) => {
     let node = initialNode;
     let drag: {
       pointerId: number; startX: number; startY: number;
@@ -30,10 +32,11 @@ export default function createImageResizePlugin(getLabel: () => string) {
       image.style.aspectRatio = width && height ? `${width} / ${height}` : '';
     };
     const render = () => {
-      image.src = node.attrs.imageUrl;
-      image.alt = node.attrs.altText || '';
+      if (/^https?:\/\//i.test(node.attrs.src)) image.src = node.attrs.src;
+      else image.removeAttribute('src');
+      image.alt = node.attrs.alt || '';
       image.draggable = false;
-      const title = node.attrs.htmlAttrs?.title;
+      const title = node.attrs.title;
       const { width, height } = getImageDimensions(title);
       image.title = width ? '' : title || '';
       showSize(width, height);
@@ -48,11 +51,12 @@ export default function createImageResizePlugin(getLabel: () => string) {
     const clampHeight = (height: number) => Math.min(4096, Math.max(64, Math.round(height)));
     const saveSize = (width: number, height: number) => {
       const pos = getPos();
-      const current = typeof pos === 'number' ? view.state.doc.nodeAt(pos) : null;
+      if (pos === undefined) return;
+      const current = view.state.doc.nodeAt(pos);
       if (current?.type.name !== 'image') return;
       view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, {
         ...current.attrs,
-        htmlAttrs: { ...current.attrs.htmlAttrs, title: `width=${width} height=${height}`, width, height },
+        title: `width=${width} height=${height}`,
       }));
     };
     const finish = (commit: boolean) => {
@@ -113,37 +117,8 @@ export default function createImageResizePlugin(getLabel: () => string) {
   };
 
   // 제목 필드는 표준 마크다운에 포함되므로 모드 전환·저장·재편집 후에도 크기가 유지된다.
-  return (): PluginInfo => ({
-    wysiwygNodeViews: { image: imageView },
-    toHTMLRenderers: {
-      image(node, context) {
-        const token = context.origin!();
-        const { width, height } = getImageDimensions((node as LinkMdNode).title);
-        if (width && token && !Array.isArray(token) && token.type === 'openTag') {
-          token.attributes = {
-            ...token.attributes, width,
-            ...(height ? { height, style: `aspect-ratio: ${width} / ${height}` } : {}),
-          };
-        }
-        return token;
-      },
-    },
-    toMarkdownRenderers: {
-      image({ node }, context) {
-        const result = context.origin!();
-        const title = node.attrs.htmlAttrs?.title;
-        if (!title) return result;
-        const { width, height } = getImageDimensions(title);
-        const savedTitle = width ? `width=${width}${height ? ` height=${height}` : ''}` : title;
-        return {
-          ...result,
-          rawHTML: null,
-          attrs: {
-            ...result.attrs,
-            imageUrl: `${node.attrs.imageUrl.replace(/&amp;/g, '&')} "${savedTitle.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`,
-          },
-        };
-      },
-    },
-  });
+  return Image.extend({
+    addNodeView: () => imageView,
+    renderMarkdown: ({ attrs }) => imageMarkdown(attrs?.src, attrs?.alt, attrs?.title),
+  }).configure({ inline: true });
 }

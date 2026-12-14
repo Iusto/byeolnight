@@ -5,7 +5,7 @@ import axios from '../lib/axios';
 import { useAuth } from '../contexts/AuthContext';
 import { PostForm } from '../components/post';
 import { getErrorMessage } from '../types/api';
-import { isValidImageUrl } from '../utils/imageUtils';
+import { getMarkdownImages, mergeImages } from '../components/post/postMarkdown';
 import type { FileDto } from '../types/file';
 
 export default function PostEdit() {
@@ -51,38 +51,25 @@ export default function PostEdit() {
         
         // 기존 이미지들을 FileDto 형식으로 변환하여 설정
         const existingImages = (post.images || []).map((img: Partial<FileDto> & { url: string }) => ({
+          id: img.id,
           originalName: img.originalName || '기존 이미지',
           s3Key: img.s3Key || '',
           url: img.url
         }));
         
         // 콘텐츠에서 마크다운 이미지 URL 추출하여 썸네일에 추가
-        const markdownImages = (post.content.match(/!\[[^\]]*\]\([^)]+\)/g) || [])
-          .map((match: string) => {
-            const urlMatch = match.match(/\(([^)]+)\)/);
-            return urlMatch ? urlMatch[1] : null;
-          })
-          .filter(Boolean)
-          .filter((url: string) => isValidImageUrl(url))
-          .map((url: string, index: number) => ({
+        const markdownImages = getMarkdownImages(post.content)
+          .map(({ url }, index) => ({
             originalName: `콘텐츠 이미지 ${index + 1}`,
             s3Key: '',
             url: url
           }));
         
-        // 기존 이미지와 콘텐츠 이미지 합치기 (중복 제거)
-        const allImages = [...existingImages];
-        markdownImages.forEach((mdImg: FileDto) => {
-          if (!allImages.some(img => img.url === mdImg.url)) {
-            allImages.push(mdImg);
-          }
-        });
-        
         setPostData({
           title: post.title,
           content: post.content,
           category: post.category,
-          images: allImages
+          images: mergeImages([...existingImages, ...markdownImages])
         });
         
       } catch {
@@ -110,24 +97,11 @@ export default function PostEdit() {
         return;
       }
       
-      // 콘텐츠에서 실제 사용된 이미지 URL 추출
-      const usedImageUrls = new Set<string>();
-      
-      // 마크다운 형식 이미지 추출
-      const mdImgRegex = /!\[[^\]]*\]\(([^)]+)\)/gi;
-      let mdMatch;
-      while ((mdMatch = mdImgRegex.exec(data.content)) !== null) {
-        usedImageUrls.add(mdMatch[1]);
-      }
-      
-      // 실제 사용된 이미지만 필터링
-      const usedImages = data.images.filter(img => usedImageUrls.has(img.url));
-      
       await axios.put(`/member/posts/${id}`, {
         title: data.title,
         content: data.content,
         category: data.category,
-        images: usedImages
+        images: data.images
       });
 
       // 사용자 정보 새로고침 (포인트 업데이트)

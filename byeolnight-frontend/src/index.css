@@ -614,90 +614,13 @@ button:focus-visible {
   word-break: break-all !important;
 }
 
-/* React Quill 다크 테마 커스터마이징 */
-.ql-toolbar {
-  background-color: #2a2e45 !important;
-  border: 1px solid #4a5568 !important;
-  border-radius: 8px 8px 0 0 !important;
-  display: flex !important;
-  flex-wrap: wrap !important;
-  padding: 8px !important;
-}
-
-.ql-toolbar .ql-stroke {
-  fill: none;
-  stroke: #e2e8f0 !important;
-}
-
-.ql-toolbar .ql-fill {
-  fill: #e2e8f0 !important;
-  stroke: none;
-}
-
-.ql-toolbar .ql-picker-label {
-  color: #e2e8f0 !important;
-}
-
-.ql-toolbar .ql-picker-options {
-  background-color: #2a2e45 !important;
-  border: 1px solid #4a5568 !important;
-}
-
-.ql-toolbar .ql-picker-item:hover {
-  background-color: #4a5568 !important;
-  color: #ffffff !important;
-}
-
-.ql-container {
-  background-color: #1f2336 !important;
-  border: 1px solid #4a5568 !important;
-  border-radius: 0 0 8px 8px !important;
-  color: #e2e8f0 !important;
-  display: block !important;
-  height: 350px !important;
-}
-
-.ql-editor {
-  color: #e2e8f0 !important;
-  min-height: 300px !important;
-  height: 100% !important;
-  display: block !important;
-  overflow-y: auto !important;
-}
-
-.ql-editor.ql-blank::before {
-  color: #a0aec0 !important;
-  font-style: italic;
-}
-
-.ql-editor h1, .ql-editor h2, .ql-editor h3 {
-  color: #ffffff !important;
-}
-
-.ql-editor strong {
-  color: #ffffff !important;
-}
-
-.ql-editor a {
-  color: #9f7aea !important;
-}
-
-/* ReactQuill 강제 표시 */
-.quill {
-  display: block !important;
-  width: 100% !important;
-  height: auto !important;
-  min-height: 400px !important;
-}
-
-/* 툴바 버튼 강제 표시 */
-.ql-formats {
-  display: inline-flex !important;
-  margin-right: 8px !important;
-  margin-bottom: 4px !important;
-}
-
-
+/* 미리보기와 게시글 상세의 마크다운 서식 */
+.post-content ul { list-style: disc; }
+.post-content ol { list-style: decimal; }
+.post-content :is(ul, ol) { padding-left: 1.5rem; }
+.post-content table { display: block; overflow-x: auto; border-collapse: collapse; }
+.post-content :is(th, td) { border: 1px solid #64748b; padding: 0.375rem 0.625rem; }
+.post-content th { background: #334155; }
 
 /* 밝은 테마 대응 */
 @media (prefers-color-scheme: light) {

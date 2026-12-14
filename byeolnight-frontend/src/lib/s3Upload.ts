@@ -1,6 +1,6 @@
 import axios from './axios';
 import { diagnoseUploadFailure } from '../utils/browserCompatibility';
-import { getErrorMessage } from '../types/api';
+import { getErrorMessage, isAxiosError } from '../types/api';
 
 export interface UploadedImageResponse {
   url: string;
@@ -36,6 +36,9 @@ export const uploadImage = async (file: File): Promise<UploadedImageResponse> =>
 
     return uploadedImage;
   } catch (error: unknown) {
+    // 검열 거부 등 서버가 응답한 사유를 브라우저 오류로 덮어쓰지 않는다.
+    if (isAxiosError(error) && error.response) throw error;
+
     try {
       const diagnosis = await diagnoseUploadFailure(error);
       if (diagnosis.solutions.length > 0) {

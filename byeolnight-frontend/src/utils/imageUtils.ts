@@ -1,5 +1,7 @@
+export const IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/bmp'];
+
 /** 허용되는 이미지 URL 정규식 (jpg, jpeg, png, gif, webp, svg, bmp) */
-export const IMAGE_URL_REGEX = /^https?:\/\/.+\.(jpg|jpeg|png|gif|webp|svg|bmp)(\?.*)?$/i;
+export const IMAGE_URL_REGEX = /^https?:\/\/[^?#]+\.(jpg|jpeg|png|gif|webp|svg|bmp)([?#].*)?$/i;
 
 /** 이미지 URL 유효성 검증 */
 export const isValidImageUrl = (url: string): boolean => {
