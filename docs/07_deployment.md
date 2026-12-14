@@ -43,7 +43,7 @@ Lightsail과 이전 시점의 스냅샷을 한 달 내내 유지하면 **월 약
 
 ### 프로젝트 설정
 
-저장소를 처음 받는 경우 `git clone https://github.com/Iusto/byeolnight.git`을 실행하고 프로젝트 루트로 이동한다. 앱과 Config Server는 별도 Gradle 프로젝트다. 프론트엔드의 GitHub CI는 Node.js 20과 pnpm 9를 사용하며 아래 로컬 검증은 Node.js 22.16.0과 npm 10.9.2에서 수행했다.
+저장소를 처음 받는 경우 `git clone https://github.com/Iusto/byeolnight.git`을 실행하고 프로젝트 루트로 이동한다. 앱과 Config Server는 별도 Gradle 프로젝트다. 프론트엔드의 GitHub CI와 배포는 Node.js 24와 pnpm 10.34.10을 사용하며 아래 로컬 검증은 Node.js 22.16.0과 npm 10.9.2에서 수행했다.
 
 ```sh
 # 앱과 Config Server 빌드

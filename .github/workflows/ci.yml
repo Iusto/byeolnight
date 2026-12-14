@@ -167,22 +167,23 @@ jobs:
     - name: 코드 체크아웃
       uses: actions/checkout@v4
 
-    - name: Node.js 설정
-      uses: actions/setup-node@v4
-      with:
-        node-version: '20'
-        corepack: true
-
     - name: pnpm 설치
-      uses: pnpm/action-setup@v4
+      uses: pnpm/action-setup@v6
       with:
-        version: 9
+        version: '10.34.10'
+
+    - name: Node.js 설정
+      uses: actions/setup-node@v6
+      with:
+        node-version: '24'
+        cache: 'pnpm'
+        cache-dependency-path: byeolnight-frontend/pnpm-lock.yaml
 
     - name: 의존성 설치
       working-directory: ./byeolnight-frontend
-      run: pnpm install --no-frozen-lockfile
+      run: pnpm install --frozen-lockfile
 
-    - name: 천문대 지도 회귀 테스트
+    - name: 프론트엔드 회귀 테스트
       working-directory: ./byeolnight-frontend
       run: pnpm test
 

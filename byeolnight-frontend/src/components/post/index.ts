@@ -6,6 +6,6 @@ export { default as ImageUploader } from './ImageUploader';
 export { default as MarkdownRenderer } from './MarkdownRenderer';
 export { default as NewsArticleContent } from './NewsArticleContent';
 export { default as PostForm } from './PostForm';
-export { default as TuiEditor } from './TuiEditor';
+export { default as PostEditor } from './PostEditor';
 export { default as UploadErrorDialog } from './UploadErrorDialog';
 export { default as YouTubeEmbed } from './YouTubeEmbed';

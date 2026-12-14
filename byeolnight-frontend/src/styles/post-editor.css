@@ -1,0 +1,131 @@
+.post-editor {
+  border: 1px solid #475569;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: #151d31;
+  color: #e2e8f0;
+}
+
+.post-editor:focus-within {
+  border-color: #a78bfa;
+}
+
+.editor-modes, .editor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.375rem 0.5rem;
+  background: #202c43;
+  border-bottom: 1px solid #37465e;
+}
+
+.editor-modes span {
+  font-size: 0.8125rem;
+  color: #cbd5e1;
+}
+
+.post-editor :is(.editor-modes, .editor-toolbar) :is(button, select) {
+  border-radius: 0.375rem;
+  background: transparent;
+  padding: 0.375rem 0.5rem;
+  min-width: 2.125rem;
+  min-height: 2.125rem;
+  font-size: 0.875rem;
+  line-height: 1.25;
+  color: #e2e8f0;
+}
+
+.post-editor .editor-toolbar select { background: #303f58; }
+.post-editor .editor-modes button:disabled { color: #94a3b8; }
+.post-editor :is(.editor-modes, .editor-toolbar) button:enabled:hover { background: #37465e; }
+.post-editor :is(.editor-modes, .editor-toolbar) button[aria-pressed="true"] {
+  background: #6d41bf;
+  color: #fff;
+}
+
+.post-editor .editor-body {
+  display: block;
+  width: 100%;
+  height: clamp(18rem, 48vh, 28rem);
+  overflow: auto;
+  background: transparent;
+  color: inherit;
+}
+
+.post-editor .tiptap, .post-editor textarea {
+  min-height: 100%;
+  padding: 1rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+
+.post-editor .tiptap p.is-editor-empty:first-child::before {
+  color: #94a3b8;
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+.post-editor .tiptap :is(h1, h2, h3, h4, h5, h6) { font-weight: bold; margin: 0.5rem 0; }
+.post-editor .tiptap h1 { font-size: 2rem; }
+.post-editor .tiptap h2 { font-size: 1.75rem; }
+.post-editor .tiptap h3 { font-size: 1.5rem; }
+.post-editor .tiptap h4 { font-size: 1.25rem; }
+.post-editor .tiptap h5 { font-size: 1.125rem; }
+.post-editor .tiptap p { margin: 0.4rem 0; }
+.post-editor .tiptap a { color: #c4b5fd; text-decoration: underline; }
+.post-editor .tiptap hr { border-color: #64748b; margin: 1rem 0; }
+.post-editor .tiptap blockquote { border-left: 3px solid #a78bfa; padding-left: 1rem; color: #c4b5fd; }
+.post-editor .tiptap pre { padding: 0.75rem; background-color: #0f172a; white-space: pre-wrap; }
+.post-editor .tiptap code { color: #f0abfc; }
+.post-editor .tiptap ul { list-style: disc; padding-left: 1.5rem; }
+.post-editor .tiptap ol { list-style: decimal; padding-left: 1.5rem; }
+.post-editor .tiptap ul[data-type="taskList"] { list-style: none; padding-left: 0.25rem; }
+.post-editor .tiptap ul[data-type="taskList"] > li { display: flex; gap: 0.5rem; }
+.post-editor .tiptap ul[data-type="taskList"] label { padding-top: 0.4rem; }
+.post-editor .tiptap ul[data-type="taskList"] li > div { flex: 1; min-width: 0; }
+.post-editor .tiptap table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.post-editor .tiptap :is(th, td) { border: 1px solid #64748b; padding: 0.125rem 0.5rem; }
+.post-editor .tiptap th { background: #334155; }
+.post-editor .tiptap .selectedCell { background: #4c3771; }
+
+/* 이미지 가로·세로 크기를 각각 조절한다. */
+.editor-resizable-image {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: bottom;
+  line-height: 0;
+}
+
+.editor-resizable-image img {
+  display: block;
+  margin: 0 !important;
+}
+
+.editor-resizable-image:hover,
+.editor-resizable-image:focus-within,
+.editor-resizable-image.is-resizing {
+  outline: 2px solid #a78bfa;
+}
+
+.editor-image-resize-handle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid #ddd6fe;
+  border-radius: 4px;
+  background: #7c3aed;
+  color: white;
+  font-size: 18px;
+  line-height: 20px;
+  cursor: nwse-resize;
+  touch-action: none;
+  user-select: none;
+}

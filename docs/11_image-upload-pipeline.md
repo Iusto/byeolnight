@@ -36,6 +36,12 @@ sequenceDiagram
 - 파일은 최대 10MB이며 Nginx와 multipart 요청 한도는 헤더 여유를 포함해 12MB다.
 - Redis 기반 IP별 횟수·용량·동시 업로드 제한을 적용하고 완료 시 동시 실행 슬롯을 해제한다.
 
+## 게시글 작성과 수정
+
+[작성 폼](../byeolnight-frontend/src/components/post/PostForm.tsx)은 파일 선택, 붙여넣기와 드롭을 같은 서버 업로드 경로로 처리한다. 업로드가 성공하면 URL을 본문에 삽입하고 첨부 목록에 `s3Key`를 보관한다. 이미지 크기는 마크다운 제목에 `width=320 height=180` 형식으로 저장한다.
+
+수정 요청에서 빠진 첨부는 서버에서 삭제되므로 [본문의 이미지 주소](../byeolnight-frontend/src/components/post/postMarkdown.ts)와 첨부의 URL을 비교할 때 크기 정보를 분리한다. 처음부터 본문 밖에 있던 첨부는 사용자가 직접 삭제할 때까지 유지한다.
+
 ## 주요 구현
 
 | 역할 | 파일 |

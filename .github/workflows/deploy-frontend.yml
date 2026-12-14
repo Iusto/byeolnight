@@ -17,19 +17,21 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha || 'main' }}
       
-      - name: Install pnpm
-        run: npm install -g pnpm@9
+      - name: pnpm 설치
+        uses: pnpm/action-setup@v6
+        with:
+          version: '10.34.10'
       
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
-          node-version: '18'
+          node-version: '24'
           cache: 'pnpm'
           cache-dependency-path: byeolnight-frontend/pnpm-lock.yaml
       
       - name: Install dependencies
         working-directory: byeolnight-frontend
-        run: pnpm install --no-frozen-lockfile
+        run: pnpm install --frozen-lockfile
       
       - name: Build
         working-directory: byeolnight-frontend

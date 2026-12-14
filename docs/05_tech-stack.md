@@ -17,10 +17,11 @@
 ## 브라우저와 실시간 통신
 
 - **React 18과 TypeScript**로 화면을 구성하고 Vite로 빌드한다. [Axios 인터셉터](./14_axios-interceptor-refactoring.md)는 쿠키 전송과 토큰 갱신을 맡고, React Router를 사용하는 각 화면이 인증 결과에 따라 이동할 곳을 정한다.
+- **Tiptap**으로 게시글을 편집하고 기존 마크다운 형식으로 저장한다. HTML이나 참조형 링크 등 변환 과정에서 손실될 수 있는 문서는 [원문 편집](../byeolnight-frontend/src/components/post/postMarkdown.ts)으로 연다.
 - **TanStack Query**로 [날씨·ISS](../byeolnight-frontend/src/hooks/useWeatherData.ts)와 [천문대 목록](../byeolnight-frontend/src/hooks/useObservatoryCatalog.ts)의 조회 결과를 재사용한다. [지도](../byeolnight-frontend/src/components/ui/ObservatoryMap.tsx)는 Leaflet으로 공개 목록의 좌표를 표시한다.
 - **WebSocket**으로 새 채팅 메시지를 즉시 전달한다. 과거 메시지는 [커서 기반 조회](./16_chat-cursor-pagination.md)로 필요한 구간만 불러온다.
 
-프론트엔드의 버전 범위는 [package.json](../byeolnight-frontend/package.json)에 있다. [CI](../.github/workflows/ci.yml)는 pnpm을 사용한다. [pnpm 잠금 파일](../byeolnight-frontend/pnpm-lock.yaml)과 로컬 `npm ci`가 읽는 [npm 잠금 파일](../byeolnight-frontend/package-lock.json)의 버전은 다를 수 있다. CI는 `--no-frozen-lockfile`로 설치하므로 특정 빌드의 실제 버전은 해당 환경에서 `pnpm list --depth 0`으로 확인한다.
+프론트엔드의 버전 범위는 [package.json](../byeolnight-frontend/package.json)에 있다. [CI](../.github/workflows/ci.yml)는 pnpm을 사용한다. [pnpm 잠금 파일](../byeolnight-frontend/pnpm-lock.yaml)과 로컬 `npm ci`가 읽는 [npm 잠금 파일](../byeolnight-frontend/package-lock.json)의 버전은 다를 수 있다. CI와 [배포](../.github/workflows/deploy-frontend.yml)는 모두 Node.js 24, pnpm 10.34.10과 `--frozen-lockfile`을 사용한다. 패키지 목록과 pnpm 잠금 파일이 다르면 설치를 중단한다.
 
 ## 운영 구성
 
