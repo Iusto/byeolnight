@@ -13,6 +13,7 @@ import com.byeolnight.repository.post.PostRepository;
 import com.byeolnight.repository.user.UserRepository;
 import com.byeolnight.service.assembler.PostResponseAssembler;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -76,7 +77,7 @@ public class PostQueryService {
         LocalDateTime threshold = LocalDateTime.now().minusDays(30);
 
         if (sort == Post.SortType.RECENT) {
-            List<Post> hotPosts = postRepository.findHotPosts(parsedCategory, threshold, 5, 4, isAdmin);
+            List<Post> hotPosts = postRepository.findHotPosts(parsedCategory, threshold, 5, isAdmin, Limit.of(4));
             Page<Post> recentPosts = postRepository
                     .findByIsDeletedFalseAndCategoryOrderByCreatedAtDesc(parsedCategory, pageable);
             Set<Long> hotIds = hotPosts.stream().map(Post::getId).collect(Collectors.toSet());
@@ -99,8 +100,9 @@ public class PostQueryService {
     @Transactional(readOnly = true)
     public Page<PostResponseDto> searchPosts(String category, String searchType,
             String keyword, Pageable pageable, User currentUser) {
+        boolean isAdmin = currentUser != null && currentUser.getRole() == User.Role.ADMIN;
         Page<Post> results = postRepository.searchPosts(
-                keyword, parseCategory(category), searchType, pageable);
+                keyword, parseCategory(category), searchType, isAdmin, pageable);
         Map<Long, Long> counts = batchCommentCounts(results.getContent().stream().map(Post::getId).toList());
         return new PageImpl<>(postResponseAssembler.toDtoList(
                 results.getContent(), Map.of(), counts, Set.of()), pageable, results.getTotalElements());
@@ -108,8 +110,11 @@ public class PostQueryService {
 
     @Transactional(readOnly = true)
     public List<PostResponseDto> getTopHotPostsAcrossAllCategories(int size) {
+        if (size <= 0) {
+            throw new IllegalArgumentException("인기글 조회 개수는 1 이상이어야 합니다.");
+        }
         List<Post> posts = postRepository.findHotPosts(
-                null, LocalDateTime.now().minusDays(30), 5, size, false);
+                null, LocalDateTime.now().minusDays(30), 5, false, Limit.of(size));
         Set<Long> hotIds = posts.stream().map(Post::getId).collect(Collectors.toSet());
         Map<Long, Long> counts = batchCommentCounts(posts.stream().map(Post::getId).toList());
         return postResponseAssembler.toDtoList(posts, Map.of(), counts, hotIds);

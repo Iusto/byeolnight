@@ -8,7 +8,6 @@
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.10-brightgreen.svg)](./build.gradle)
 [![Spring Security](https://img.shields.io/badge/Spring%20Security-7.0.9-green.svg)](https://spring.io/projects/spring-security)
 [![JPA](https://img.shields.io/badge/Spring%20Data%20JPA-4.0.9-green.svg)](https://spring.io/projects/spring-data-jpa)
-[![QueryDSL](https://img.shields.io/badge/QueryDSL-5.0.0-blue.svg)](http://www.querydsl.com/)
 [![React](https://img.shields.io/badge/React-18.3.1-blue.svg)](https://reactjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8.3-blue.svg)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-6-purple.svg)](https://vitejs.dev/)

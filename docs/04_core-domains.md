@@ -12,7 +12,7 @@
 
 ## 게시글, 댓글과 신고
 
-**공개 인기글**(`GET /api/public/posts/hot`)은 [최근 30일 동안 작성된 게시글 중 추천 5개 이상](../src/main/java/com/byeolnight/service/post/PostQueryService.java)인 글이다. [조회 쿼리](../src/main/java/com/byeolnight/repository/post/PostRepositoryCustomImpl.java)는 삭제되거나 숨겨진 글과 작성자가 없는 글을 제외한다. 추천 수가 많은 순으로 정렬하고 동점이면 최신 글을 먼저 보여 준다. 댓글 수는 선정에 쓰지 않는다.
+**공개 인기글**(`GET /api/public/posts/hot`)은 [최근 30일 동안 작성된 게시글 중 추천 5개 이상](../src/main/java/com/byeolnight/service/post/PostQueryService.java)인 글이다. [조회 쿼리](../src/main/java/com/byeolnight/repository/post/PostRepository.java)는 삭제되거나 숨겨진 글과 작성자가 없는 글을 제외한다. 추천 수가 많은 순으로 정렬하고 동점이면 최신 글을 먼저 보여 준다. 댓글 수는 선정에 쓰지 않는다.
 
 | 용어 | 처리 기준 |
 | --- | --- |

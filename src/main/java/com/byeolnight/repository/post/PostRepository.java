@@ -3,10 +3,13 @@ package com.byeolnight.repository.post;
 import com.byeolnight.entity.post.Post;
 import com.byeolnight.entity.post.Post.Category;
 import com.byeolnight.entity.user.User;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.*;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
@@ -17,7 +20,34 @@ import java.util.Optional;
 
 
 @Repository
-public interface PostRepository extends JpaRepository<Post, Long>, PostRepositoryCustom {
+public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificationExecutor<Post> {
+
+    @Override
+    @EntityGraph(attributePaths = "writer")
+    Page<Post> findAll(Specification<Post> spec, Pageable pageable);
+
+    default Page<Post> searchPosts(String keyword, Category category, String searchType,
+                                   boolean includeBlinded, Pageable pageable) {
+        Sort newest = Sort.by(Sort.Direction.DESC, "createdAt", "id");
+        Pageable page = pageable.isPaged()
+                ? PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), newest)
+                : Pageable.unpaged(newest);
+        return findAll(new PostSearch(keyword, category, searchType, includeBlinded), page);
+    }
+
+    @Query("""
+        SELECT p FROM Post p JOIN FETCH p.writer
+        WHERE p.isDeleted = false AND p.likeCount >= :likeThreshold
+          AND (:includeBlinded = true OR p.blinded = false)
+          AND (:category IS NULL OR p.category = :category)
+          AND (:threshold IS NULL OR p.createdAt >= :threshold)
+        ORDER BY p.likeCount DESC, p.createdAt DESC, p.id DESC
+        """)
+    List<Post> findHotPosts(@Param("category") Category category,
+                            @Param("threshold") LocalDateTime threshold,
+                            @Param("likeThreshold") int likeThreshold,
+                            @Param("includeBlinded") boolean includeBlinded,
+                            Limit limit);
 
     /**
      * [게시판 화면] 카테고리별 최신순 게시글 조회 (블라인드 포함, 작성자 존재 확인)

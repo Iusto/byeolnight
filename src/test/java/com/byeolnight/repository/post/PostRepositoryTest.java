@@ -2,16 +2,19 @@ package com.byeolnight.repository.post;
 
 import com.byeolnight.entity.post.Post;
 import com.byeolnight.entity.user.User;
-import com.byeolnight.infrastructure.config.QueryDslConfig;
 import com.byeolnight.repository.user.UserRepository;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.time.LocalDateTime;
@@ -23,12 +26,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DataJpaTest
 @ActiveProfiles("test")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import(QueryDslConfig.class)
 @DisplayName("PostRepository 테스트")
 class PostRepositoryTest {
 
     @Autowired PostRepository postRepository;
     @Autowired UserRepository userRepository;
+    @Autowired EntityManager entityManager;
 
     private User writer;
 
@@ -53,6 +56,13 @@ class PostRepositoryTest {
                 .category(category)
                 .writer(writer)
                 .build());
+    }
+
+    private void setCreatedAt(Post post, LocalDateTime time) {
+        entityManager.createNativeQuery("UPDATE posts SET created_at = :time WHERE id = :id")
+                .setParameter("time", time)
+                .setParameter("id", post.getId())
+                .executeUpdate();
     }
 
     // ──────────────────────────────────────────────
@@ -183,11 +193,11 @@ class PostRepositoryTest {
     }
 
     // ──────────────────────────────────────────────
-    // QueryDSL - 검색
+    // 검색
     // ──────────────────────────────────────────────
 
     @Nested
-    @DisplayName("QueryDSL 동적 검색 (searchPosts)")
+    @DisplayName("게시글 동적 검색 (searchPosts)")
     class SearchPosts {
 
         @Test
@@ -198,7 +208,7 @@ class PostRepositoryTest {
             savePost("별자리 우주 관측", Post.Category.NEWS);
 
             Pageable pageable = PageRequest.of(0, 10);
-            Page<Post> result = postRepository.searchPosts("우주", null, "title", pageable);
+            Page<Post> result = postRepository.searchPosts("우주", null, "title", false, pageable);
 
             assertThat(result.getContent()).hasSize(2);
             assertThat(result.getContent()).allMatch(p -> p.getTitle().contains("우주"));
@@ -212,7 +222,7 @@ class PostRepositoryTest {
             savePost("날씨 정보", Post.Category.FREE);
 
             Pageable pageable = PageRequest.of(0, 10);
-            Page<Post> result = postRepository.searchPosts("우주", Post.Category.FREE, "title", pageable);
+            Page<Post> result = postRepository.searchPosts("우주", Post.Category.FREE, "title", false, pageable);
 
             assertThat(result.getContent()).hasSize(1);
             assertThat(result.getContent().get(0).getTitle()).isEqualTo("우주 탐사");
@@ -226,7 +236,7 @@ class PostRepositoryTest {
             savePost("자유글", Post.Category.FREE);
 
             Pageable pageable = PageRequest.of(0, 10);
-            Page<Post> result = postRepository.searchPosts(null, Post.Category.NEWS, "title", pageable);
+            Page<Post> result = postRepository.searchPosts(null, Post.Category.NEWS, "title", false, pageable);
 
             assertThat(result.getContent()).hasSize(2);
             assertThat(result.getContent()).allMatch(p -> p.getCategory() == Post.Category.NEWS);
@@ -241,20 +251,120 @@ class PostRepositoryTest {
             postRepository.save(deleted);
 
             Pageable pageable = PageRequest.of(0, 10);
-            Page<Post> result = postRepository.searchPosts("우주", null, "title", pageable);
+            Page<Post> result = postRepository.searchPosts("우주", null, "title", false, pageable);
 
             assertThat(result.getContent()).hasSize(1);
             assertThat(result.getContent().get(0).getTitle()).isEqualTo("살아있는 우주글");
         }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"%", "_", "!", "!_%", "\\"})
+        @DisplayName("LIKE 와일드카드와 이스케이프 문자를 글자 그대로 검색한다")
+        void 특수문자_검색(String keyword) {
+            savePost("관측" + keyword + "결과", Post.Category.FREE);
+            savePost("관측X결과", Post.Category.FREE);
+            savePost("관측 결과 없음", Post.Category.FREE);
+
+            Page<Post> result = postRepository.searchPosts(keyword, null, "title", false, PageRequest.of(0, 10));
+
+            assertThat(result.getContent()).extracting(Post::getTitle).containsExactly("관측" + keyword + "결과");
+        }
+
+        @Test
+        @DisplayName("본문과 작성자 검색은 대소문자를 무시하고 기본 검색은 제목과 본문만 사용한다")
+        void 검색_대상별_부분일치() {
+            User other = userRepository.save(User.builder()
+                    .email("other@test.com").nickname("Star").role(User.Role.USER).build());
+            Post title = savePost("STAR 관측", Post.Category.FREE);
+            Post content = postRepository.save(Post.builder().title("관측기").content("a Star!")
+                    .writer(writer).category(Post.Category.FREE).build());
+            Post byWriter = postRepository.save(Post.builder().title("소식").content("맑음")
+                    .writer(other).category(Post.Category.NEWS).build());
+            Pageable page = PageRequest.of(0, 10);
+
+            assertThat(postRepository.searchPosts("sTaR", null, "content", false, page).getContent())
+                    .containsExactly(content);
+            assertThat(postRepository.searchPosts("sTaR", null, "writer", false, page).getContent())
+                    .containsExactly(byWriter);
+            assertThat(postRepository.searchPosts("sTaR", null, null, false, page).getContent())
+                    .containsExactlyInAnyOrder(title, content);
+            assertThat(postRepository.searchPosts("sTaR", null, "all", false, page).getContent())
+                    .containsExactlyInAnyOrder(title, content);
+        }
+
+        @Test
+        @DisplayName("같은 시각에는 ID 내림차순으로 페이징하고 작성자가 없는 글과 블라인드 글은 개수에서도 제외한다")
+        void 검색_정렬과_페이지_경계() {
+            LocalDateTime sameTime = LocalDateTime.of(2026, 1, 1, 0, 0);
+            Post first = savePost("첫 글", Post.Category.FREE);
+            Post second = savePost("둘째 글", Post.Category.FREE);
+            Post third = savePost("셋째 글", Post.Category.FREE);
+            setCreatedAt(first, sameTime);
+            setCreatedAt(second, sameTime);
+            setCreatedAt(third, sameTime);
+            savePost("숨긴 글", Post.Category.FREE).blind();
+            savePost("삭제 글", Post.Category.FREE).softDelete();
+            savePost("다른 글", Post.Category.NEWS);
+            postRepository.save(Post.builder().title("작성자 없는 글").content("내용")
+                    .category(Post.Category.FREE).build());
+            entityManager.flush();
+            entityManager.clear();
+
+            PageRequest page = PageRequest.of(0, 2, Sort.by("id"));
+            Page<Post> start = postRepository.searchPosts("글", Post.Category.FREE, "title", false, page);
+            Page<Post> end = postRepository.searchPosts("글", Post.Category.FREE, "title", false, page.next());
+
+            assertThat(start.getTotalElements()).isEqualTo(3);
+            assertThat(start.getContent()).extracting(Post::getId).containsExactly(third.getId(), second.getId());
+            assertThat(end.getContent()).extracting(Post::getId).containsExactly(first.getId());
+            assertThat(end.isLast()).isTrue();
+            assertThat(start.getContent()).allMatch(post ->
+                    entityManager.getEntityManagerFactory().getPersistenceUnitUtil().isLoaded(post, "writer"));
+            assertThat(postRepository.searchPosts("글", Post.Category.FREE, "title", true, page)
+                    .getTotalElements()).isEqualTo(4);
+        }
     }
 
     // ──────────────────────────────────────────────
-    // QueryDSL - HOT 게시글
+    // HOT 게시글
     // ──────────────────────────────────────────────
 
     @Nested
-    @DisplayName("QueryDSL HOT 게시글 조회 (findHotPosts)")
+    @DisplayName("HOT 게시글 조회 (findHotPosts)")
     class FindHotPosts {
+
+        @Test
+        @DisplayName("기간 경계와 카테고리를 적용하고 추천수, 작성 시각, ID 내림차순으로 작성자까지 조회한다")
+        void 인기글_기간과_정렬() {
+            LocalDateTime since = LocalDateTime.of(2026, 1, 1, 0, 0);
+            Post mostLiked = savePost("추천 2개", Post.Category.FREE);
+            Post first = savePost("동일 시각 먼저 작성", Post.Category.FREE);
+            Post second = savePost("동일 시각 나중 작성", Post.Category.FREE);
+            Post boundary = savePost("기간 시작", Post.Category.FREE);
+            Post old = savePost("기간 이전", Post.Category.FREE);
+            Post deleted = savePost("삭제 글", Post.Category.FREE);
+            Post news = savePost("다른 카테고리", Post.Category.NEWS);
+            Post noWriter = postRepository.save(Post.builder().title("작성자 없음").content("내용")
+                    .category(Post.Category.FREE).build());
+            for (Post post : List.of(mostLiked, first, second, boundary, old, deleted, news, noWriter)) {
+                post.increaseLikeCount();
+                setCreatedAt(post, since);
+            }
+            mostLiked.increaseLikeCount();
+            deleted.softDelete();
+            setCreatedAt(first, since.plusHours(1));
+            setCreatedAt(second, since.plusHours(1));
+            setCreatedAt(old, since.minusSeconds(1));
+            entityManager.flush();
+            entityManager.clear();
+
+            List<Post> result = postRepository.findHotPosts(Post.Category.FREE, since, 1, false, Limit.of(10));
+
+            assertThat(result).extracting(Post::getId)
+                    .containsExactly(mostLiked.getId(), second.getId(), first.getId(), boundary.getId());
+            assertThat(result).allMatch(post ->
+                    entityManager.getEntityManagerFactory().getPersistenceUnitUtil().isLoaded(post, "writer"));
+        }
 
         @Test
         @DisplayName("likeThreshold 이상인 게시글만 반환됨")
@@ -266,7 +376,7 @@ class PostRepositoryTest {
             Post coldPost = savePost("비인기글", Post.Category.FREE);
             // likeCount = 0
 
-            List<Post> result = postRepository.findHotPosts(null, null, 5, 10, false);
+            List<Post> result = postRepository.findHotPosts(null, null, 5, false, Limit.of(10));
 
             assertThat(result).hasSize(1);
             assertThat(result.get(0).getTitle()).isEqualTo("인기글");
@@ -284,7 +394,7 @@ class PostRepositoryTest {
             blindedHot.blind();
             postRepository.save(blindedHot);
 
-            List<Post> result = postRepository.findHotPosts(null, null, 5, 10, false);
+            List<Post> result = postRepository.findHotPosts(null, null, 5, false, Limit.of(10));
 
             assertThat(result).hasSize(1);
             assertThat(result.get(0).isBlinded()).isFalse();
@@ -302,7 +412,7 @@ class PostRepositoryTest {
             blindedHot.blind();
             postRepository.save(blindedHot);
 
-            List<Post> result = postRepository.findHotPosts(null, null, 5, 10, true);
+            List<Post> result = postRepository.findHotPosts(null, null, 5, true, Limit.of(10));
 
             assertThat(result).hasSize(2);
         }
@@ -316,7 +426,7 @@ class PostRepositoryTest {
                 postRepository.save(p);
             }
 
-            List<Post> result = postRepository.findHotPosts(null, null, 5, 3, false);
+            List<Post> result = postRepository.findHotPosts(null, null, 5, false, Limit.of(3));
 
             assertThat(result).hasSize(3);
         }
