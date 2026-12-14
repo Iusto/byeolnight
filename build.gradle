@@ -21,7 +21,6 @@ repositories {
 
 ext {
     jwtVersion = '0.12.6'
-    querydslVersion = '5.0.0'
     awsSdkVersion = '2.29.39'
     springCloudVersion = '2025.1.5'
 }
@@ -67,12 +66,6 @@ dependencies {
     // 데이터베이스
     runtimeOnly 'com.mysql:mysql-connector-j'
     
-    // QueryDSL
-    implementation "com.querydsl:querydsl-jpa:${querydslVersion}:jakarta"
-    annotationProcessor "com.querydsl:querydsl-apt:${querydslVersion}:jakarta"
-    annotationProcessor 'jakarta.annotation:jakarta.annotation-api'
-    annotationProcessor 'jakarta.persistence:jakarta.persistence-api'
-    
     // Guava (RateLimiter)
     implementation 'com.google.guava:guava:33.0.0-jre'
 
@@ -100,21 +93,6 @@ dependencies {
     testRuntimeOnly 'com.h2database:h2'
     testCompileOnly 'org.projectlombok:lombok'
     testAnnotationProcessor 'org.projectlombok:lombok'
-}
-
-// QueryDSL 설정
-def querydslDir = layout.buildDirectory.dir('generated/querydsl')
-
-sourceSets {
-    main.java.srcDir querydslDir
-}
-
-compileJava {
-    options.annotationProcessorPath = configurations.annotationProcessor
-}
-
-clean {
-    delete querydslDir
 }
 
 test {

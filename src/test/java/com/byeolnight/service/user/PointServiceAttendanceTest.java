@@ -2,7 +2,6 @@ package com.byeolnight.service.user;
 
 import com.byeolnight.entity.user.DailyAttendance;
 import com.byeolnight.entity.user.User;
-import com.byeolnight.infrastructure.config.QueryDslConfig;
 import com.byeolnight.repository.user.DailyAttendanceRepository;
 import com.byeolnight.repository.user.UserRepository;
 import jakarta.persistence.EntityManager;
@@ -11,7 +10,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import java.time.LocalDate;
@@ -25,7 +23,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * - 분산락 없이도 중복 출석 방지
  */
 @DataJpaTest
-@Import(QueryDslConfig.class)
 class PointServiceAttendanceTest {
 
     @Autowired

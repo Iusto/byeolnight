@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 환경별 설정 | Spring Cloud Config Server가 실행 프로필에 맞는 설정을 제공한다. 같은 앱 빌드를 환경마다 다른 DB와 외부 서비스에 연결할 수 있다. | [구성도](./03_architecture.md) |
 | API와 인증 | Spring MVC로 REST API를 제공하고 springdoc 3.0.3으로 컨트롤러에서 OpenAPI 명세를 생성한다. Spring Security 7.0.9가 JWT 쿠키 인증과 OAuth2 로그인의 접근 권한을 관리한다. | [인증 설정](../src/main/java/com/byeolnight/infrastructure/security/SecurityConfig.java) · [계정 복구](./10_social-account-recovery.md) |
-| 게시물 저장과 검색 | 회원·게시물은 MySQL 8에 저장한다. Spring Data JPA로 기본 조회를 처리하고, 검색에서는 QueryDSL 5.0.0으로 카테고리와 제목·본문·작성자 조건을 조합한다. | [검색 쿼리](../src/main/java/com/byeolnight/repository/post/PostRepositoryCustomImpl.java) · [DB 설계](./08_database-design.md) |
+| 게시물 저장과 검색 | 회원·게시물은 MySQL 8에 저장한다. Spring Data JPA의 `Specification`으로 카테고리와 제목·본문·작성자 검색 조건을 조합한다. HOT 게시물은 JPQL로 조회한다. | [검색 조건](../src/main/java/com/byeolnight/repository/post/PostSearch.java) · [게시물 저장소](../src/main/java/com/byeolnight/repository/post/PostRepository.java) · [DB 설계](./08_database-design.md) |
 | 인증 상태와 메일 | Redis 7의 키 만료로 인증 정보의 유효 시간을 제한한다. 메일은 큐에 넣어 요청 처리와 SMTP 발송을 분리한다. | [메일 처리](./12_email-async-processing.md) |
 | 날씨와 ISS | Caffeine에 지역별 날씨를 보관해 외부 API 호출을 줄인다. ISS는 궤도 데이터와 관측 위치를 바탕으로 predict4java 1.3.1이 통과 시각을 계산한다. | [날씨 캐시](./13_weather-caching-evolution.md) · [ISS 예보](./15_iss-pass-prediction.md) |
 
