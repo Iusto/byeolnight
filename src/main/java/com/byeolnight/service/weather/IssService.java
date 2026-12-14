@@ -1,17 +1,17 @@
 package com.byeolnight.service.weather;
 
 import com.byeolnight.dto.weather.IssObservationResponse;
-import com.github.amsacode.predict4java.GroundStationPosition;
-import com.github.amsacode.predict4java.PassPredictor;
-import com.github.amsacode.predict4java.SatPassTime;
-import com.github.amsacode.predict4java.SatPos;
-import com.github.amsacode.predict4java.TLE;
-
 import io.micrometer.core.instrument.MeterRegistry;
-import lombok.Getter;
 import lombok.Builder;
+import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import uk.me.g4dpz.satellite.GroundStationPosition;
+import uk.me.g4dpz.satellite.PassPredictor;
+import uk.me.g4dpz.satellite.SatPassTime;
+import uk.me.g4dpz.satellite.SatPos;
+import uk.me.g4dpz.satellite.SatelliteFactory;
+import uk.me.g4dpz.satellite.TLE;
 
 import java.time.*;
 import java.time.format.DateTimeFormatter;
@@ -72,8 +72,7 @@ public class IssService {
             if (tle == null) return null;
 
             GroundStationPosition observer = new GroundStationPosition(latitude, longitude, 0);
-            PassPredictor predictor = new PassPredictor(tle, observer);
-            SatPos satPos = predictor.getSatPos(new Date());
+            SatPos satPos = SatelliteFactory.createSatellite(tle).getPosition(observer, new Date());
 
             return satPos.getAltitude();
         } catch (Exception e) {

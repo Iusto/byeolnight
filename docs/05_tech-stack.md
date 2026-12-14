@@ -10,7 +10,7 @@
 | API와 인증 | Spring MVC로 REST API를 제공하고 springdoc 3.0.3으로 컨트롤러에서 OpenAPI 명세를 생성한다. Spring Security 7.0.9가 JWT 쿠키 인증과 OAuth2 로그인의 접근 권한을 관리한다. | [인증 설정](../src/main/java/com/byeolnight/infrastructure/security/SecurityConfig.java) · [계정 복구](./10_social-account-recovery.md) |
 | 게시물 저장과 검색 | 회원·게시물은 MySQL 8에 저장한다. Spring Data JPA의 `Specification`으로 카테고리와 제목·본문·작성자 검색 조건을 조합한다. HOT 게시물은 JPQL로 조회한다. | [검색 조건](../src/main/java/com/byeolnight/repository/post/PostSearch.java) · [게시물 저장소](../src/main/java/com/byeolnight/repository/post/PostRepository.java) · [DB 설계](./08_database-design.md) |
 | 인증 상태와 메일 | Redis 7의 키 만료로 인증 정보의 유효 시간을 제한한다. 메일은 큐에 넣어 요청 처리와 SMTP 발송을 분리한다. | [메일 처리](./12_email-async-processing.md) |
-| 날씨와 ISS | Caffeine에 지역별 날씨를 보관해 외부 API 호출을 줄인다. ISS는 궤도 데이터와 관측 위치를 바탕으로 predict4java 1.3.1이 통과 시각을 계산한다. | [날씨 캐시](./13_weather-caching-evolution.md) · [ISS 예보](./15_iss-pass-prediction.md) |
+| 날씨와 ISS | Caffeine에 지역별 날씨를 보관해 외부 API 호출을 줄인다. ISS는 궤도 데이터와 관측 위치를 바탕으로 `uk.me.g4dpz:predict4java:1.2.3`이 통과 시각을 계산한다. | [날씨 캐시](./13_weather-caching-evolution.md) · [ISS 예보](./15_iss-pass-prediction.md) |
 
 앱의 Spring Security 버전은 Spring Boot가 관리한다. 저장소 루트에서 `.\gradlew.bat dependencyInsight --configuration runtimeClasspath --dependency spring-security-core`를 실행하면 Gradle이 선택한 버전과 의존 경로를 확인할 수 있다.
 
