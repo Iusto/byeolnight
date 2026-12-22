@@ -44,7 +44,7 @@ docker stats --no-stream
 
 ### 컨테이너 시작 실패
 
-[Compose 설정](../../docker-compose.yml)의 환경변수 경고와 이미지 빌드 오류를 확인한다. 호스트에는 Nginx 80번과 MySQL 3306번 포트를 바인딩한다. 앱과 Config Server의 준비 상태는 각 컨테이너 안에서 검사한다.
+[Compose 설정](../../docker-compose.yml)의 환경변수 경고와 이미지 빌드 오류를 확인한다. Nginx는 호스트 80번 포트에, MySQL은 루프백 주소 `127.0.0.1:3306`에 바인딩한다. 앱과 Config Server의 준비 상태는 각 컨테이너 안에서 검사한다.
 
 ```bash
 ss -lnt
@@ -90,6 +90,8 @@ grep -oE 'Config Server 응답 실패|Config 응답 수신|MYSQL_ROOT_PASSWORD �
 3. 설정을 동기화해 재배포하고 6단계 통과와 앱 준비 상태를 확인한다. 격리 환경에서 [JWT 검증 테스트](../../src/test/java/com/byeolnight/infrastructure/security/JwtTokenProviderTest.java)를 실행하고 테스트 계정으로 로그인, 인증 API, 로그아웃을 확인한다. 소셜 로그인과 채팅도 해당 연동이 준비된 환경에서 확인한다.
 
 ### MySQL과 Redis 연결 실패
+
+[패치 전환](../18_container-patches.md#운영-전환과-복구)이 중단됐다면 배포 로그와 `docker-compose.override.yml` 존재 여부부터 확인한다. 복구용 볼륨이 활성화된 상태에서는 이전 볼륨으로 되돌리기 전에 현재 데이터부터 백업한다.
 
 `Communications link failure`가 발생하면 앱의 DB 호스트가 Compose 서비스 `mysql`을 가리키는지 확인한다. 서버 응답 여부와 실제 인증 성공을 나눠 확인한다. `Unable to connect to Redis`가 발생하면 앱 설정의 `redis` 호스트와 인증 후 `PONG` 응답을 확인한다. 비밀번호는 각 도구의 프롬프트에서 입력한다.
 

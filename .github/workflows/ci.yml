@@ -16,7 +16,7 @@ jobs:
     
     services:
       mysql:
-        image: mysql:8
+        image: mysql:8.4.13.1@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea
         env:
           MYSQL_ROOT_PASSWORD: test
           MYSQL_DATABASE: byeolnight_test
@@ -29,7 +29,7 @@ jobs:
           --health-retries=3
       
       redis:
-        image: redis:7-alpine
+        image: redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
         ports:
           - 6379:6379
         options: >-
@@ -170,6 +170,19 @@ jobs:
         path: |
           build/reports/
           config-server/build/reports/tests/test/
+
+  infra-rehearsal:
+    name: 인프라 복구 및 전환 리허설
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: MySQL 논리 백업과 Redis RDB 복원 및 Nginx 확인
+        run: bash .github/ci/infra-rehearsal.sh
+      - name: 격리 환경에서 배포 전환 검증
+        run: bash ops/infra/test-cutover.sh
 
   frontend-test:
     name: 프론트엔드 테스트

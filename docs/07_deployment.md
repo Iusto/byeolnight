@@ -30,7 +30,7 @@ Lightsail과 이전 시점의 스냅샷을 한 달 내내 유지하면 **월 약
 
 1. `develop`에서 변경을 검증하고 `main`을 대상으로 PR을 병합한다. `main`의 CI가 성공하면 백엔드와 프론트엔드 배포 워크플로가 각각 실행된다. [CI](../.github/workflows/ci.yml)
 2. 백엔드 워크플로는 SSH로 `ubuntu@origin.byeolnight.com`에 접속해 `/home/ubuntu/byeolnight`에서 대상 커밋의 `deploy.sh`를 실행한다. 서버 작업 디렉터리에는 Compose용 환경 설정이 필요하다. 배포 SSH 키와 비공개 설정 저장소 읽기 권한은 Actions 시크릿으로 공급한다. [백엔드 배포](../.github/workflows/deploy-backend.yml)
-3. 배포 스크립트는 설정 저장소를 동기화하고 Java 빌드를 마친 뒤 Config Server와 앱 이미지를 순서대로 빌드한다. 두 이미지가 [Alpine 패치 기준](./18_container-patches.md)을 통과하면 Config Server를 시작하고 JWT 설정과 DB 마이그레이션 이력을 확인한 뒤 앱과 Nginx를 기동한다. 앱과 Config Server의 상태는 각 컨테이너 안에서 확인한다. [배포 스크립트](../deploy.sh)
+3. 배포 스크립트는 설정 저장소를 동기화하고 Java 빌드를 마친 뒤 Config Server와 앱 이미지를 순서대로 빌드한다. 두 이미지가 [Alpine 패치 기준](./18_container-patches.md)을 통과하면 Config Server를 시작하고 JWT 설정을 검증한다. MySQL·Redis 이미지가 바뀌면 [백업과 격리 복구 검증](./18_container-patches.md#운영-전환과-복구)을 거쳐 저장소를 교체한다. 그 뒤 DB 마이그레이션 이력을 확인하고 앱과 Nginx를 기동한다. 앱과 Config Server의 상태는 각 컨테이너 안에서 확인한다. [배포 스크립트](../deploy.sh)
 4. 프론트엔드 워크플로는 배포 대상 커밋으로 빌드한 파일을 S3에 올린 뒤 CloudFront 캐시를 무효화한다. [프론트엔드 배포](../.github/workflows/deploy-frontend.yml)
 
 ## 로컬 개발 환경 설정과 빌드
