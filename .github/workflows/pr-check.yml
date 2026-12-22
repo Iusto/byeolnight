@@ -5,49 +5,23 @@ on:
     branches: [ main, develop ]
     types: [opened, synchronize, reopened]
 
+permissions:
+  contents: read
+
 jobs:
   pr-validation:
     name: PR 유효성 검사
     runs-on: ubuntu-latest
-    
     steps:
-    - name: 코드 체크아웃
-      uses: actions/checkout@v4
-      with:
-        fetch-depth: 0  # 전체 히스토리 가져오기
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
 
-    - name: 변경된 파일 분석
-      id: changed-files
-      uses: tj-actions/changed-files@v42
-      with:
-        files_yaml: |
-          backend:
-            - 'src/**'
-            - 'build.gradle'
-            - 'Dockerfile'
-          frontend:
-            - 'byeolnight-frontend/**'
-          docs:
-            - 'docs/**'
-            - '*.md'
-          config:
-            - 'docker-compose*.yml'
-            - '.github/**'
-
-    - name: 변경 사항 요약
-      run: |
-        echo "## 📊 변경 사항 분석" >> $GITHUB_STEP_SUMMARY
-        echo "" >> $GITHUB_STEP_SUMMARY
-        
-        if [[ "${{ steps.changed-files.outputs.backend_any_changed }}" == "true" ]]; then
-          echo "🔧 **백엔드 변경**: ${{ steps.changed-files.outputs.backend_all_changed_files }}" >> $GITHUB_STEP_SUMMARY
-        fi
-        
-        if [[ "${{ steps.changed-files.outputs.frontend_any_changed }}" == "true" ]]; then
-          echo "🎨 **프론트엔드 변경**: ${{ steps.changed-files.outputs.frontend_all_changed_files }}" >> $GITHUB_STEP_SUMMARY
-        fi
-        
-        if [[ "${{ steps.changed-files.outputs.docs_any_changed }}" == "true" ]]; then
-          echo "📚 **문서 변경**: ${{ steps.changed-files.outputs.docs_all_changed_files }}" >> $GITHUB_STEP_SUMMARY
-        fi
-
+      - name: 변경된 파일 분석
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git diff --name-only --no-renames -z "$BASE_SHA...$HEAD_SHA" -- > "$RUNNER_TEMP/pr-paths"
+          python3 -I .github/ci/pr_summary.py < "$RUNNER_TEMP/pr-paths" >> "$GITHUB_STEP_SUMMARY"
