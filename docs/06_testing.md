@@ -8,6 +8,9 @@
 # 앱 전체
 sh ./gradlew test
 
+# Config Server의 로컬 설정 파일과 HTTP 응답 확인
+(cd config-server && sh ./gradlew test)
+
 # 변경한 계층이나 클래스만 실행
 sh ./gradlew test --tests 'com.byeolnight.service.*'
 sh ./gradlew test --tests 'com.byeolnight.controller.*'
@@ -26,6 +29,8 @@ Windows에서 내장 Redis가 `Architecture.isWindows64Bit`의 `arch` 값이 비
 | 서비스 | Mockito로 저장소나 외부 API를 대체한다. [인증 서비스](../src/test/java/com/byeolnight/service/auth/AuthServiceTest.java)는 로그인 실패 횟수와 차단된 IP의 접근을, [날씨 캐시](../src/test/java/com/byeolnight/service/weather/WeatherLocalCacheServiceTest.java)는 가상 시계로 만료 경계를 검증한다. |
 | 컨트롤러 | [인증 컨트롤러](../src/test/java/com/byeolnight/controller/auth/AuthControllerTest.java)는 `@WebMvcTest`와 MockMvc로 HTTP 상태와 응답을 확인한다. [공통 보안 설정](../src/test/java/com/byeolnight/common/TestSecurityConfig.java)을 쓰고 [JWT 필터](../src/test/java/com/byeolnight/infrastructure/security/JwtAuthenticationFilterTest.java)는 따로 검증한다. |
 | 저장소 | [게시글 검색](../src/test/java/com/byeolnight/repository/post/PostRepositoryTest.java)은 `@DataJpaTest`로 복합 조건, 검색어의 특수 문자 처리, 블라인드 글의 노출 범위와 페이지별 결과를 검증한다. [채팅 이력](../src/test/java/com/byeolnight/repository/chat/ChatMessageRepositoryTest.java)은 ID와 생성 시각의 순서를 뒤집어 [페이지 경계에서 중복·누락](./16_chat-cursor-pagination.md)이 생기는지 확인한다. |
+| 실시간 채팅 | [WebSocket 테스트](../src/test/java/com/byeolnight/config/ChatWebSocketHandlerTest.java)에서 메시지 저장 결과와 실시간 JSON의 ID·시각을 대조하고 한글 본문, 발신자와 블라인드 상태를 확인한다. |
+| Config Server | [설정 서버 테스트](../config-server/src/test/java/com/byeolnight/configserver/ConfigServerApplicationTest.java)는 로컬 임의 포트에서 서버를 띄워 테스트 전용 설정이 프로필에 따라 반환되는지 확인한다. |
 | Redis 통합 | [IP 차단 테스트](../src/test/java/com/byeolnight/integration/IpBlockRedisIntegrationTest.java)는 내장 Redis를 띄워 관리자 차단과 로그인 차단 검사가 같은 키를 사용하는지 확인한다. |
 
 저장소 테스트는 기본적으로 [테스트 프로필](../src/test/resources/application-test.yml)의 인메모리 H2를 사용한다. `NON_KEYWORDS=USER` 설정으로 테이블 이름과 예약어 충돌을 피한다. 로컬 실행 전 `SPRING_DATASOURCE_URL` 등 운영 DB 환경 변수가 테스트 설정을 덮어쓰지 않는지 확인한다. 요청의 IP 헤더를 구성할 때는 [TestMockConfig](../src/test/java/com/byeolnight/common/TestMockConfig.java)의 `setupHttpServletRequest()`를 재사용한다.
@@ -64,12 +69,27 @@ sh ./gradlew test --tests 'SchedulerCronExpressionTest'
 
 천문대 목록의 월간 점검은 [서버 cron](./07_deployment.md#천문대-목록-월간-점검)이 실행한다. Python `unittest`로 자료 수집·등록·수정·숨김·복원 규칙을 점검하고, Node.js `node:test`로 응답 검증과 장애 시 목록 복구를 확인한다. 실행 명령과 파일별 검증 범위는 [천문대 지도 테스트와 재현](./17_observatory-automation.md#6-테스트와-재현)에 있다.
 
-[CI 워크플로](../.github/workflows/ci.yml)는 `develop`과 `main` 브랜치의 푸시와 PR에서 백엔드 테스트, 천문대와 [편집기 회귀 테스트](../byeolnight-frontend/test/postEditor.test.mjs), 프런트엔드 빌드를 실행한다. 별도 MySQL 8에서 [SQL 마이그레이션](../db/migration/)을 적용하고 `blind_type` 컬럼과 뉴스·토론 공개 상태를 확인한다.
+[CI 워크플로](../.github/workflows/ci.yml)는 `develop`과 `main` 브랜치의 푸시와 PR에서 앱과 Config Server의 테스트와 실행 JAR 빌드, [컨테이너 패치 검사](./18_container-patches.md)를 실행한다. 별도 MySQL 8에서 [SQL 마이그레이션](../db/migration/)을 적용하고 `blind_type` 컬럼과 뉴스·토론 공개 상태를 확인한다.
+
+프론트엔드에서는 Node.js 24와 pnpm 10.34.10을 사용한다. 아래 명령으로 CI의 타입 검사, 린트, 천문대·[편집기](../byeolnight-frontend/test/postEditor.test.mjs)·[다국어](../byeolnight-frontend/test/i18n.test.mjs) 테스트와 빌드를 재현한다.
+
+```sh
+cd byeolnight-frontend
+pnpm install --frozen-lockfile --strict-peer-dependencies
+pnpm run type-check
+pnpm exec tsc -p tsconfig.node.json --noEmit
+pnpm run lint
+pnpm test
+pnpm run build
+```
+
+[의존성 검사](../.github/ci/README.md)는 두 Gradle 프로젝트와 웹 잠금 파일 두 개를 OSV와 대조한다. 새로 유입된 High 이상 권고는 검사를 실패 처리한다. 기존 권고를 포함한 전체 결과는 CI의 `sca-report`에서 확인한다.
 
 ## 이전 검증 기록
 
 | 시점 | 당시 확인한 결과 |
 |---|---|
+| 2026-12-22 보안 업데이트 | 로컬에서 앱 350건, Config Server 1건, 웹 15건, 천문대 자동화 38건, CI 스크립트 6건이 통과했다. 모의 REST·WebSocket을 연결한 Chrome에서 채팅 이력 스크롤과 실시간 수신 등을 확인했다. Docker 이미지 빌드는 로컬 검증 범위에서 제외했다. |
 | 2026-12-14 앱과 Config Server | 앱 테스트 349건과 두 프로젝트 빌드가 통과했다. 고정 시각의 [ISS 통과 예보](../src/test/java/com/byeolnight/service/weather/IssServiceTest.java)와 임시 키를 사용한 [CloudFront 서명](../src/test/java/com/byeolnight/service/file/CloudFrontServiceTest.java)을 포함한다. |
 | 2026-12-14 게시글 편집 | Node.js 24와 pnpm 10.34.10에서 테스트 9건, 타입 검사, 린트와 빌드가 통과했다. 로그인과 업로드 응답을 모의 처리한 Chrome에서 기존 글 저장, 이미지 첨부와 크기 조절, 업로드 거절 후 재시도를 확인했다. |
 | 2026-12-14 의존성 점검 | 같은 OSV Maven 자료와 대조한 앱·Config Server 런타임 의존성의 일치 권고가 7건에서 0건으로 줄었다. pnpm 감사 결과는 운영 의존성 80건, 개발용 포함 149건에서 각각 0건으로 줄었다. 두 감사 모두 해당 시점에 알려진 패키지 버전 기준이다. |
