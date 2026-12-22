@@ -29,6 +29,29 @@ check_command() {
   fi
 }
 
+# 태그가 가리키는 이미지가 바뀌어도 실행 중인 컨테이너를 기준으로 기록한다.
+log_container_versions() {
+  local service id image
+  local -a version_command
+  for service in mysql redis nginx config-server app; do
+    if ! id=$(docker compose ps -q "$service" 2>/dev/null) || [[ -z "$id" ]]; then
+      echo "ℹ️ $service 실행 컨테이너 미확인"
+      continue
+    fi
+    image=$(docker inspect --format '{{.Image}}' "$id") || image=unknown
+    echo "📦 $service image=$image"
+    case "$service" in
+      mysql) version_command=(mysqld --version) ;;
+      redis) version_command=(redis-server --version) ;;
+      nginx) version_command=(nginx -v) ;;
+      app|config-server)
+        version_command=(sh -c 'echo "$JAVA_VERSION" && apk info -v -e alpine-release busybox openssl libexpat zlib sqlite-libs curl tzdata')
+        ;;
+    esac
+    docker exec "$id" "${version_command[@]}" || echo "⚠️ $service 버전 일부 미확인"
+  done
+}
+
 # ===== 0. 환경 검증 =====
 log_step "0️⃣ 환경 검증"
 check_command docker
@@ -46,6 +69,7 @@ echo "✅ 환경 검증 완료"
 # ===== 1. 현재 서비스 확인 =====
 log_step "1️⃣ 현재 서비스 확인"
 docker compose ps || true
+log_container_versions
 echo "✅ 새 버전 검증이 끝날 때까지 기존 서비스를 유지합니다."
 
 # ===== 2. 코드 업데이트 =====
@@ -125,8 +149,12 @@ chmod +x ./gradlew
 ./gradlew bootJar -x test --no-daemon || { echo "❌ Config Server Gradle 빌드 실패"; exit 1; }
 cd ..
 
-echo "🐳 Config Server Docker 이미지 빌드..."
-docker compose build config-server || { echo "❌ Config Server Docker 빌드 실패"; exit 1; }
+# 두 이미지가 모두 준비된 후에만 컨테이너 교체와 DB 마이그레이션을 시작한다.
+# Lightsail 메모리 사용량을 제한하려고 순차 빌드하며, 같은 베이스에서도 apk를 다시 실행한다.
+for service in config-server app; do
+  echo "🐳 $service Docker 이미지 빌드..."
+  docker compose build --pull --no-cache "$service" || { echo "❌ $service 이미지 빌드 실패"; exit 1; }
+done
 
 echo "⚙️ Config Server 시작..."
 docker compose up -d config-server || { echo "❌ Config Server 시작 실패"; exit 1; }
@@ -270,9 +298,6 @@ echo "✅ 데이터베이스 마이그레이션 및 스키마 검증 완료"
 
 # ===== 8. 백엔드 서비스 배포 =====
 log_step "8️⃣ 백엔드 서비스 배포"
-echo "🐳 Docker 이미지 빌드..."
-docker compose build app || { echo "❌ 이미지 빌드 실패"; exit 1; }
-
 echo "🚀 백엔드 서비스 시작..."
 if [ -L /opt/byeolnight-observatory ]; then
   # Docker가 루트 소유의 빈 마운트 경로를 생성하기 전에 전용 계정으로 준비한다.
@@ -338,6 +363,7 @@ echo "📝 프론트엔드는 S3+CloudFront에서 자동 배포됩니다."
 echo ""
 echo "📊 서비스 상태:"
 docker compose ps
+log_container_versions
 echo ""
 echo "📋 실시간 로그 확인:"
 echo "   docker logs -f $(docker compose ps -q app)"
