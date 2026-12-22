@@ -6,13 +6,13 @@ interface UseChatConnectionOptions {
   nickname?: string;
   connectionFailedMessage: string;
   bannedMessage: string;
+  onMessage: (message: ChatMessage) => void;
   onBanStatus: (status: BanStatus | null) => void;
   onErrorMessage: (message: string) => void;
 }
 
 /** WebSocket 생명주기와 화면의 연결 상태 표시를 한곳에서 동기화한다. */
 export function useChatConnection(options: UseChatConnectionOptions) {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [connectionError, setConnectionError] = useState('');
   const [connecting, setConnecting] = useState(true);
   const [connected, setConnected] = useState(false);
@@ -24,7 +24,7 @@ export function useChatConnection(options: UseChatConnectionOptions) {
     const connect = async () => {
       setConnecting(true);
       await chatConnector.connect({
-        onMessage: (message) => setMessages(previous => [...previous.slice(-50), message]),
+        onMessage: (message) => optionsRef.current.onMessage(message),
         onConnect: () => {
           setConnecting(false);
           setConnected(true);
@@ -72,8 +72,6 @@ export function useChatConnection(options: UseChatConnectionOptions) {
   };
 
   return {
-    messages,
-    setMessages,
     connectionError,
     connecting,
     connected,
