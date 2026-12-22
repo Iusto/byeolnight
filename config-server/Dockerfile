@@ -1,4 +1,4 @@
-FROM eclipse-temurin:21-jre-alpine-3.24
+FROM eclipse-temurin:24-jre-alpine-3.22
 
 # Alpine 3.24 보안 수정판의 하한만 검사해 이후 패치도 설치한다.
 RUN apk upgrade --no-cache \
