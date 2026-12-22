@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AuthContext } from '../../contexts/AuthContext';
 import axios from '../../lib/axios';
@@ -8,6 +8,7 @@ import EmojiPicker from './EmojiPicker';
 import chatConnector from './ChatConnector';
 
 import type { BanStatus } from './chatTypes';
+import { appendMessage, HISTORY_PAGE_SIZE, prependHistory, syncChatScroll, type ChatHistory } from './chatHistory';
 import { useChatConnection } from './useChatConnection';
 
 export default function ChatSidebar() {
@@ -55,17 +56,17 @@ function ChatRoom({ visible }: { visible: boolean }) {
   const [input, setInput] = useState('');
   const [error, setError] = useState('');
   const [loadingHistory, setLoadingHistory] = useState(false);
-  const [hasMoreHistory, setHasMoreHistory] = useState(true);
-  const [oldestMessageId, setOldestMessageId] = useState<string | null>(null);
+  const [{ messages, hasMoreHistory }, setHistory] = useState<ChatHistory>({ messages: [], hasMoreHistory: false });
+  const oldestMessageId = messages[0]?.id;
   const [bannedUsers, setBannedUsers] = useState<Set<string>>(new Set());
   const [showAdminDashboard, setShowAdminDashboard] = useState(false);
   const [banStatus, setBanStatus] = useState<BanStatus | null>(null);
   const [remainingTime, setRemainingTime] = useState<number>(0);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const firstMessageRef = useRef<HTMLElement | null>(null);
+  const followLatest = useRef(true);
   const statusIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const {
-    messages,
-    setMessages,
     connectionError,
     connecting,
     connected,
@@ -74,6 +75,10 @@ function ChatRoom({ visible }: { visible: boolean }) {
     nickname: user?.nickname,
     connectionFailedMessage: t('home.chat.connection_failed'),
     bannedMessage: t('home.chat.banned'),
+    onMessage: (message) => {
+      const canTrim = followLatest.current && !loadingHistory;
+      setHistory(current => appendMessage(current, message, canTrim));
+    },
     onBanStatus: (status) => {
       setBanStatus(status);
       if (!status) setRemainingTime(0);
@@ -81,66 +86,20 @@ function ChatRoom({ visible }: { visible: boolean }) {
     onErrorMessage: setError,
   });
 
-  // WebSocket 연결 및 콜백 설정
-  const loadInitialMessages = useCallback(async () => {
+  const loadHistory = useCallback(async (beforeId?: string) => {
+    if (beforeId) setLoadingHistory(true);
     try {
-      const res = await axios.get('/public/chat', {
-        params: { roomId: 'public', limit: 20 },
+      const res = await axios.get(beforeId ? '/public/chat/history' : '/public/chat', {
+        params: { roomId: 'public', beforeId, limit: HISTORY_PAGE_SIZE },
       });
-      
-      const history = res.data?.data || res.data || [];
-      
-      if (Array.isArray(history) && history.length > 0) {
-        const messagesWithBlindStatus = history.map(msg => ({
-          ...msg,
-          isBlinded: msg.isBlinded || false
-        }));
-        setMessages(messagesWithBlindStatus);
-        setOldestMessageId(messagesWithBlindStatus[0]?.id || null);
-        setHasMoreHistory(history.length === 20);
-      } else {
-        setMessages([]);
-        setHasMoreHistory(false);
-      }
+      const page = res.data?.data ?? res.data;
+      setHistory(current => prependHistory(current, Array.isArray(page) ? page : []));
     } catch {
-      setMessages([]);
-      setHasMoreHistory(false);
-    }
-  }, [setMessages]);
-  
-  const loadMoreHistory = async () => {
-    if (loadingHistory || !hasMoreHistory || !oldestMessageId) return;
-    
-    setLoadingHistory(true);
-    try {
-      const res = await axios.get('/public/chat/history', {
-        params: { 
-          roomId: 'public', 
-          beforeId: oldestMessageId,
-          limit: 20 
-        },
-      });
-      
-      const history = res.data?.data || res.data || [];
-      
-      if (Array.isArray(history) && history.length > 0) {
-        const messagesWithBlindStatus = history.map(msg => ({
-          ...msg,
-          isBlinded: msg.isBlinded || false
-        }));
-        
-        setMessages(prev => [...messagesWithBlindStatus, ...prev]);
-        setOldestMessageId(messagesWithBlindStatus[0]?.id || null);
-        setHasMoreHistory(history.length === 20);
-      } else {
-        setHasMoreHistory(false);
-      }
-    } catch {
-      setHasMoreHistory(false);
+      setHistory(current => ({ ...current, hasMoreHistory: false }));
     } finally {
-      setLoadingHistory(false);
+      if (beforeId) setLoadingHistory(false);
     }
-  };
+  }, []);
 
   const checkBanStatus = useCallback(async () => {
     if (!user) {
@@ -219,16 +178,10 @@ function ChatRoom({ visible }: { visible: boolean }) {
     }
   };
 
-  // 스크롤 자동 이동
-  const prevMessagesLength = useRef(messages.length);
-  const wasVisible = useRef(visible);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const container = scrollContainerRef.current;
-    if (visible && container && (!wasVisible.current || messages.length > prevMessagesLength.current)) {
-      container.scrollTop = container.scrollHeight;
-    }
-    prevMessagesLength.current = messages.length;
-    wasVisible.current = visible;
+    if (!visible || !container) return;
+    firstMessageRef.current = syncChatScroll(container, firstMessageRef.current, followLatest.current);
   }, [messages, visible]);
 
   // 밴 타이머
@@ -280,11 +233,12 @@ function ChatRoom({ visible }: { visible: boolean }) {
   const isAdmin = user?.role === 'ADMIN';
 
   const handleMessageBlind = (messageId: string) => {
-    setMessages(prev =>
-      prev.map(msg =>
+    setHistory(current => ({
+      ...current,
+      messages: current.messages.map(msg =>
         msg.id === messageId ? { ...msg, isBlinded: true } : msg
-      )
-    );
+      ),
+    }));
   };
 
 
@@ -294,8 +248,8 @@ function ChatRoom({ visible }: { visible: boolean }) {
   };
 
   useEffect(() => {
-    void loadInitialMessages();
-  }, [loadInitialMessages]);
+    void loadHistory();
+  }, [loadHistory]);
 
   useEffect(() => {
     if (user) {
@@ -345,22 +299,24 @@ function ChatRoom({ visible }: { visible: boolean }) {
           </div>
         </div>
 
-        <div className="flex-1 overflow-hidden">
+        <div className="relative flex-1 overflow-hidden">
+          {loadingHistory && (
+            <div role="status" className="pointer-events-none absolute inset-x-0 top-0 z-10 bg-[#11192b]/90 py-2 text-center text-sm text-purple-400">
+              {t('home.chat.loading_history')}
+            </div>
+          )}
           <div
             ref={scrollContainerRef}
-            className="h-full overflow-y-auto pr-1 space-y-2 mb-3 scrollbar-thin scrollbar-thumb-purple-700 scrollbar-track-transparent"
+            className="h-full overflow-y-auto [overflow-anchor:none] pr-1 space-y-2 mb-3 scrollbar-thin scrollbar-thumb-purple-700 scrollbar-track-transparent"
             onScroll={(e) => {
-              const { scrollTop } = e.currentTarget;
-              if (scrollTop === 0 && hasMoreHistory && !loadingHistory) {
-                loadMoreHistory();
+              if (!visible) return;
+              const { scrollTop, scrollHeight, clientHeight } = e.currentTarget;
+              followLatest.current = scrollHeight - clientHeight - scrollTop <= 2;
+              if (scrollTop <= 0 && hasMoreHistory && oldestMessageId && !loadingHistory) {
+                void loadHistory(oldestMessageId);
               }
             }}
           >
-            {loadingHistory && (
-              <div className="text-center py-2">
-                <div className="text-purple-400 text-sm">{t('home.chat.loading_history')}</div>
-              </div>
-            )}
             {messages.length === 0 ? (
               <div className="flex items-center justify-center h-full text-gray-400 text-sm">
                 <div className="text-center">
@@ -382,7 +338,7 @@ function ChatRoom({ visible }: { visible: boolean }) {
                 });
 
                 return (
-                  <div key={idx} className={`flex ${isMe ? 'justify-end' : 'justify-start'} group`}>
+                  <div key={msg.id ?? `fallback-${idx}`} className={`flex ${isMe ? 'justify-end' : 'justify-start'} group`}>
                     <div
                       className={`max-w-[70%] px-3 py-2 rounded text-sm relative ${
                         isMe
