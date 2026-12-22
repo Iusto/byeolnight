@@ -58,6 +58,13 @@ check_command docker
 check_command git
 check_command jq
 check_command curl
+check_command flock
+exec 9>"$HOME/.byeolnight-deploy.lock"
+flock -n 9 || { echo "이미 배포를 진행 중입니다."; exit 1; }
+if [[ -f docker-compose.override.yml ]] && grep -q 'byeolnight-rollback-' docker-compose.override.yml; then
+  echo "이전 배포에서 복구 볼륨으로 전환했습니다. 활성 볼륨을 확인한 뒤 배포하세요."
+  exit 1
+fi
 
 if [ -z "${GITHUB_USERNAME:-}" ] || [ -z "${GITHUB_TOKEN:-}" ]; then
   echo "❌ GITHUB_USERNAME 또는 GITHUB_TOKEN 환경변수 없음"
@@ -134,12 +141,13 @@ chmod +x ./gradlew
   exit 1
 }
 
-if [ ! -f "build/libs/"*.jar ]; then
-  echo "❌ JAR 파일 생성 실패"
+app_jars=(build/libs/*.jar)
+if [[ ${#app_jars[@]} != 1 || ! -f ${app_jars[0]} ]]; then
+  echo "❌ 실행 JAR 파일을 하나만 생성해야 합니다."
   exit 1
 fi
 
-echo "✅ 빌드 완료: $(ls -lh build/libs/*.jar | awk '{print $9, $5}')"
+echo "✅ 빌드 완료: ${app_jars[0]}"
 
 # ===== 5. Config Server 빌드 및 기동 =====
 log_step "5️⃣ Config Server 빌드 및 기동"
@@ -244,6 +252,19 @@ echo "✅ 설정값 검증 완료"
 # 환경변수 내보내기 (Docker Compose에서 사용)
 export MYSQL_ROOT_PASSWORD REDIS_PASSWORD
 
+# 기존 앱이 쓰기를 재개하기 전에 저장소의 복구 가능성과 패치 적용 결과를 대조한다.
+previous_app=$(docker compose ps -q app)
+bash ops/infra/upgrade.sh
+# 저장소 검증 이후에 마이그레이션이나 앱 준비가 중단되면 아직 교체되지 않은 앱을 복구한다.
+resume_previous_app() {
+  if [[ -n "$previous_app" && $(docker inspect -f '{{.State.Status}}' "$previous_app" 2>/dev/null) == exited ]]; then
+    echo "⚠️ 기존 앱을 검증된 데이터 저장소에 다시 연결합니다."
+    docker start "$previous_app" >/dev/null
+    docker compose exec -T nginx nginx -s reload || true
+  fi
+}
+trap resume_previous_app EXIT
+
 # ===== 7. 데이터베이스 마이그레이션 =====
 log_step "7️⃣ 데이터베이스 마이그레이션"
 echo "🐬 MySQL 시작 및 준비 상태 확인..."
@@ -251,7 +272,7 @@ docker compose up -d mysql || { echo "❌ MySQL 시작 실패"; exit 1; }
 
 MYSQL_READY=false
 for i in $(seq 1 30); do
-  if docker compose exec -T mysql mysqladmin ping -uroot "-p${MYSQL_ROOT_PASSWORD}" --silent >/dev/null 2>&1; then
+  if docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -Nse "SELECT 1"' >/dev/null 2>&1; then
     MYSQL_READY=true
     break
   fi
@@ -304,6 +325,7 @@ if [ -L /opt/byeolnight-observatory ]; then
   sudo -n /bin/sh ops/observatories/sync-install.sh --prepare-public
 fi
 docker compose up -d app nginx || { echo "❌ 서비스 시작 실패"; exit 1; }
+trap - EXIT
 
 # ✅ app 컨테이너 ID 동적 조회
 APP_CONTAINER=$(docker compose ps -q app)
@@ -357,13 +379,20 @@ if [ -L /opt/byeolnight-observatory ]; then
     jq -es 'length == 1 and (.[0] | type == "array" and length > 0)' >/dev/null
 fi
 
-log_step "✅ 배포 완료"
-echo "🎉 별 헤는 밤 백엔드 배포 성공!"
-echo "📝 프론트엔드는 S3+CloudFront에서 자동 배포됩니다."
-echo ""
-echo "📊 서비스 상태:"
+log_step "📊 최종 서비스 상태 및 이미지 검증"
 docker compose ps
 log_container_versions
+for service in mysql redis nginx; do
+  ref=$(docker compose config --format json | jq -er --arg s "$service" '.services[$s].image')
+  actual=$(docker inspect -f '{{.Image}}' "$(docker compose ps -q "$service")")
+  [[ $actual == "$(docker image inspect -f '{{.Id}}' "$ref")" ]] || { echo "❌ $service 이미지 불일치"; exit 1; }
+done
+docker inspect "$(docker compose ps -q mysql)" | jq -e '
+  .[0].NetworkSettings.Ports["3306/tcp"] | length == 1 and .[0].HostIp == "127.0.0.1"
+' >/dev/null
+echo "✅ 저장소와 프록시 이미지 일치, MySQL 루프백 바인딩 확인"
+log_step "✅ 배포 완료"
+echo "🎉 별 헤는 밤 백엔드 배포 성공!"
 echo ""
 echo "📋 실시간 로그 확인:"
 echo "   docker logs -f $(docker compose ps -q app)"
