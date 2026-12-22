@@ -11,8 +11,9 @@
 [![React](https://img.shields.io/badge/React-19.3.1-blue.svg)](https://reactjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0.3-blue.svg)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-8.4.5-purple.svg)](https://vitejs.dev/)
-[![MySQL](https://img.shields.io/badge/MySQL-8-blue.svg)](https://www.mysql.com/)
-[![Redis](https://img.shields.io/badge/Redis-7-red.svg)](https://redis.io/)
+[![MySQL](https://img.shields.io/badge/MySQL-8.4.13.1-blue.svg)](https://www.mysql.com/)
+[![Redis](https://img.shields.io/badge/Redis-7.4.12-red.svg)](https://redis.io/)
+[![Nginx](https://img.shields.io/badge/Nginx-1.30.9-green.svg)](./docker-compose.yml)
 [![Docker Compose](https://img.shields.io/badge/Docker-Compose-blue.svg)](./docker-compose.yml)
 [![CI/CD](https://github.com/Iusto/byeolnight/actions/workflows/ci.yml/badge.svg)](https://github.com/Iusto/byeolnight/actions)
 
@@ -82,7 +83,7 @@ Windows PowerShell에서는 `.\gradlew.bat clean build`와 `.\config-server\grad
 
 ## CI와 배포
 
-[CI](./.github/workflows/ci.yml)는 `develop`과 `main`을 대상으로 한 PR과 두 브랜치의 푸시에서 서버·웹 테스트, 이미지 빌드와 [의존성 검사](./.github/ci/README.md)를 실행한다. 새로 유입된 High 이상 권고가 있으면 검사가 실패한다. 의존성 업데이트는 `develop`에서 검증하고 `main`에 병합한다.
+[CI](./.github/workflows/ci.yml)는 `develop`과 `main`을 대상으로 한 PR과 두 브랜치의 푸시에서 서버·웹 테스트, 이미지 빌드, [인프라 복구 및 전환 리허설](./docs/18_container-patches.md#배포-전-검증)과 [의존성 검사](./.github/ci/README.md)를 실행한다. 새로 유입된 High 이상 권고가 있으면 검사가 실패한다. 의존성 업데이트는 `develop`에서 검증하고 `main`에 병합한다.
 
 `main`에 병합한 뒤 푸시 CI가 성공하면 Lightsail 백엔드와 S3 프론트엔드 배포가 각각 시작된다. 운영 MySQL·Redis·Nginx의 버전은 [백엔드 배포 로그](./docs/18_container-patches.md#github-actions에서-운영-버전-확인)에서 확인한다.
 

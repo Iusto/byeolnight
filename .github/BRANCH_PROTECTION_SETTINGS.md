@@ -22,6 +22,7 @@ main
     - `백엔드 테스트`
     - `프론트엔드 테스트`
     - `의존성 보안 검사`
+    - `인프라 복구 및 전환 리허설`
 
 - [x] **Require conversation resolution before merging**
 
@@ -51,6 +52,7 @@ develop
     - `백엔드 테스트`
     - `프론트엔드 테스트`
     - `의존성 보안 검사`
+    - `인프라 복구 및 전환 리허설`
 
 - [x] **Require conversation resolution before merging**
 
