@@ -82,7 +82,7 @@ Windows PowerShell에서는 `.\gradlew.bat clean build`와 `.\config-server\grad
 
 ## CI와 배포
 
-[CI](./.github/workflows/ci.yml)는 `develop`과 `main`을 대상으로 한 PR과 두 브랜치의 푸시에서 서버·웹 테스트, 이미지 빌드와 [의존성 검사](./.github/ci/README.md)를 실행한다. 새로 유입된 High 이상 권고가 있으면 검사가 실패한다. [Dependabot](./.github/dependabot.yml)은 매주 `develop`에 업데이트를 제안한다.
+[CI](./.github/workflows/ci.yml)는 `develop`과 `main`을 대상으로 한 PR과 두 브랜치의 푸시에서 서버·웹 테스트, 이미지 빌드와 [의존성 검사](./.github/ci/README.md)를 실행한다. 새로 유입된 High 이상 권고가 있으면 검사가 실패한다. 의존성 업데이트는 `develop`에서 검증하고 `main`에 병합한다.
 
 `main`에 병합한 뒤 푸시 CI가 성공하면 Lightsail 백엔드와 S3 프론트엔드 배포가 각각 시작된다. 운영 MySQL·Redis·Nginx의 버전은 [백엔드 배포 로그](./docs/18_container-patches.md#github-actions에서-운영-버전-확인)에서 확인한다.
 

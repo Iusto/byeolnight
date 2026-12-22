@@ -28,4 +28,4 @@ python3 -I .github/ci/sca.py --scanner "$(command -v osv-scanner)" \
 
 ## 업데이트 관리
 
-[Dependabot](../dependabot.yml)은 정기 버전 업데이트를 매주 `develop`으로 제안한다. 별도의 보안 업데이트는 [GitHub 기본 브랜치 정책](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference#target-branch)을 따른다. 저장소 설정에서 보안 업데이트와 필수 상태 검사를 별도로 관리한다. Actions 업데이트 시 [공식 저장소의 전체 커밋 SHA](https://docs.github.com/en/actions/reference/security/secure-use)를 확인한다.
+저장소는 `develop`과 `main` 두 브랜치를 유지한다. Dependabot의 정기 버전 업데이트 PR은 사용하지 않는다. 의존성을 변경할 때는 `develop`에 반영하고 `main` 대상 PR의 `sca-report`에서 신규 권고와 전체 목록을 확인한다. GitHub 보안 알림과 필수 상태 검사는 저장소 설정에서 별도로 관리한다. Actions 업데이트 시 [공식 저장소의 전체 커밋 SHA](https://docs.github.com/en/actions/reference/security/secure-use)를 확인한다.
