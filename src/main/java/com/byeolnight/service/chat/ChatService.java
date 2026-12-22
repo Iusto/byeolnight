@@ -121,8 +121,9 @@ public class ChatService {
                 .build();
         
         ChatMessage saved = chatMessageRepository.save(entity);
-        // DTO에 ID와 블라인드 상태 설정
+        // 실시간으로 전송하는 값과 이후 이력 조회에 사용하는 값을 일치시킨다.
         dto.setId(saved.getId().toString());
+        dto.setTimestamp(saved.getTimestamp());
         dto.setIsBlinded(saved.getIsBlinded());
         
         // 채팅 참여 추적

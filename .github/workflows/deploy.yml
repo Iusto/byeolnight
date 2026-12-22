@@ -12,6 +12,8 @@ on:
         - completed
         - failed
 
+permissions: {}
+
 jobs:
   deployment-status:
     name: 배포 상태 기록
@@ -19,13 +21,15 @@ jobs:
     
     steps:
     - name: 배포 완료 표시
+      env:
+        DEPLOYMENT_STATUS: ${{ inputs.deployment_status }}
       run: |
-        echo "📋 배포 상태: ${{ github.event.inputs.deployment_status }}"
-        echo "👤 배포자: ${{ github.actor }}"
+        echo "📋 배포 상태: $DEPLOYMENT_STATUS"
+        echo "👤 배포자: $GITHUB_ACTOR"
         echo "📅 배포 시간: $(date)"
-        echo "🔗 커밋: ${{ github.sha }}"
+        echo "🔗 커밋: $GITHUB_SHA"
         
-        if [ "${{ github.event.inputs.deployment_status }}" = "completed" ]; then
+        if [ "$DEPLOYMENT_STATUS" = "completed" ]; then
           echo "✅ 수동 배포가 완료되었습니다!"
           echo "🚀 서비스가 정상적으로 운영 중입니다."
         else

@@ -43,7 +43,7 @@ export const uploadImage = async (file: File): Promise<UploadedImageResponse> =>
       const diagnosis = await diagnoseUploadFailure(error);
       if (diagnosis.solutions.length > 0) {
         const solutions = diagnosis.solutions.map(solution => `- ${solution}`).join('\n');
-        throw new Error(`${diagnosis.diagnosis}\n\n해결 방법:\n${solutions}`);
+        throw new Error(`${diagnosis.diagnosis}\n\n해결 방법:\n${solutions}`, { cause: error });
       }
     } catch (diagnosisError) {
       if (diagnosisError instanceof Error && diagnosisError.message.includes('해결 방법')) {
@@ -54,6 +54,6 @@ export const uploadImage = async (file: File): Promise<UploadedImageResponse> =>
     if (error instanceof Error) {
       throw error;
     }
-    throw new Error(getErrorMessage(error));
+    throw new Error(getErrorMessage(error), { cause: error });
   }
 };

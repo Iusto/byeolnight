@@ -2,12 +2,14 @@
 
 ## 서버와 저장소
 
-[앱](../build.gradle)과 [Config Server](../config-server/build.gradle)는 별도 Gradle 프로젝트다. 두 프로젝트 모두 Java 21, Spring Boot 4.0.10, Spring Cloud BOM 2025.1.5를 사용한다. Gradle은 [앱 Wrapper](../gradle/wrapper/gradle-wrapper.properties)와 [Config Server Wrapper](../config-server/gradle/wrapper/gradle-wrapper.properties) 모두 8.14.8이다.
+[앱](../build.gradle)과 [Config Server](../config-server/build.gradle)는 별도 Gradle 프로젝트다. 두 프로젝트 모두 Java 21, Spring Boot 4.2.1, Spring Cloud BOM 2026.0.1을 사용한다. Gradle은 [앱 Wrapper](../gradle/wrapper/gradle-wrapper.properties)와 [Config Server Wrapper](../config-server/gradle/wrapper/gradle-wrapper.properties) 모두 8.14.9이다.
+
+앱은 Jackson 3.1.10과 JJWT가 사용하는 Jackson 2.21.10을 함께 관리한다. Config Server는 Jackson 3.1.10을 사용한다. Gradle 플러그인은 앱과 별개로 의존성을 결정하므로 [보안 검사](../.github/ci/README.md)는 런타임과 빌드·테스트 의존성을 구분한다.
 
 | 필요한 기능 | 기술과 선택 이유 | 구현 |
 | --- | --- | --- |
 | 환경별 설정 | Spring Cloud Config Server가 실행 프로필에 맞는 설정을 제공한다. 같은 앱 빌드를 환경마다 다른 DB와 외부 서비스에 연결할 수 있다. | [구성도](./03_architecture.md) |
-| API와 인증 | Spring MVC로 REST API를 제공하고 springdoc 3.0.3으로 컨트롤러에서 OpenAPI 명세를 생성한다. Spring Security 7.0.9가 JWT 쿠키 인증과 OAuth2 로그인의 접근 권한을 관리한다. | [인증 설정](../src/main/java/com/byeolnight/infrastructure/security/SecurityConfig.java) · [계정 복구](./10_social-account-recovery.md) |
+| API와 인증 | Spring MVC로 REST API를 제공하고 springdoc 3.3.0으로 컨트롤러에서 OpenAPI 명세를 생성한다. Spring Security 7.2.1이 JWT 쿠키 인증과 OAuth2 로그인의 접근 권한을 관리한다. | [인증 설정](../src/main/java/com/byeolnight/infrastructure/security/SecurityConfig.java) · [계정 복구](./10_social-account-recovery.md) |
 | 게시물 저장과 검색 | 회원·게시물은 MySQL 8에 저장한다. Spring Data JPA의 `Specification`으로 카테고리와 제목·본문·작성자 검색 조건을 조합한다. HOT 게시물은 JPQL로 조회한다. | [검색 조건](../src/main/java/com/byeolnight/repository/post/PostSearch.java) · [게시물 저장소](../src/main/java/com/byeolnight/repository/post/PostRepository.java) · [DB 설계](./08_database-design.md) |
 | 인증 상태와 메일 | Redis 7의 키 만료로 인증 정보의 유효 시간을 제한한다. 메일은 큐에 넣어 요청 처리와 SMTP 발송을 분리한다. | [메일 처리](./12_email-async-processing.md) |
 | 날씨와 ISS | Caffeine에 지역별 날씨를 보관해 외부 API 호출을 줄인다. ISS는 궤도 데이터와 관측 위치를 바탕으로 `uk.me.g4dpz:predict4java:1.2.3`이 통과 시각을 계산한다. | [날씨 캐시](./13_weather-caching-evolution.md) · [ISS 예보](./15_iss-pass-prediction.md) |
@@ -16,7 +18,7 @@
 
 ## 브라우저와 실시간 통신
 
-- **React 18과 TypeScript**로 화면을 구성하고 Vite로 빌드한다. [Axios 인터셉터](./14_axios-interceptor-refactoring.md)는 쿠키 전송과 토큰 갱신을 맡고, React Router를 사용하는 각 화면이 인증 결과에 따라 이동할 곳을 정한다.
+- **React 19와 TypeScript 6**으로 화면을 구성하고 Vite 8로 빌드한다. i18next 27로 한국어·영어·일본어를 지원한다. [Axios 인터셉터](./14_axios-interceptor-refactoring.md)는 쿠키 전송과 토큰 갱신을 맡고, React Router를 사용하는 각 화면이 인증 결과에 따라 이동할 곳을 정한다.
 - **Tiptap**으로 게시글을 편집하고 기존 마크다운 형식으로 저장한다. HTML이나 참조형 링크 등 변환 과정에서 손실될 수 있는 문서는 [원문 편집](../byeolnight-frontend/src/components/post/postMarkdown.ts)으로 연다.
 - **TanStack Query**로 [날씨·ISS](../byeolnight-frontend/src/hooks/useWeatherData.ts)와 [천문대 목록](../byeolnight-frontend/src/hooks/useObservatoryCatalog.ts)의 조회 결과를 재사용한다. [지도](../byeolnight-frontend/src/components/ui/ObservatoryMap.tsx)는 Leaflet으로 공개 목록의 좌표를 표시한다.
 - **WebSocket**으로 새 채팅 메시지를 즉시 전달한다. 과거 메시지는 [커서 기반 조회](./16_chat-cursor-pagination.md)로 필요한 구간만 불러온다.

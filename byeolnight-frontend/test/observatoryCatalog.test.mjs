@@ -3,7 +3,7 @@ import { after, before, test } from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'vite';
 
-const server = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false } });
+const server = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false, ws: false } });
 const { parseObservatoryCatalog, loadObservatoryCatalog, readSavedCatalog } =
   await server.ssrLoadModule('/src/utils/observatoryCatalog.ts');
 const bundled = JSON.parse(await readFile(new URL('../src/data/observatories.json', import.meta.url), 'utf8'));

@@ -1,8 +1,17 @@
+// 플러그인은 애플리케이션의 Spring Boot BOM과 별도의 클래스 경로를 사용한다.
+buildscript {
+    repositories { mavenCentral() }
+    dependencies {
+        classpath platform('com.fasterxml.jackson:jackson-bom:2.23.1')
+        classpath platform('tools.jackson:jackson-bom:3.1.10')
+    }
+}
+
 plugins {
     id 'java'
-    id 'org.springframework.boot' version '4.0.10'
+    id 'org.springframework.boot' version '4.2.1'
     id 'io.spring.dependency-management' version '1.1.7'
-    id 'org.owasp.dependencycheck' version '8.4.0'
+    id 'org.owasp.dependencycheck' version '13.1.0'
 }
 
 group = 'com.byeolnight'
@@ -20,15 +29,15 @@ repositories {
 }
 
 ext {
-    jwtVersion = '0.12.6'
-    awsSdkVersion = '2.41.30'
-    springCloudVersion = '2025.1.5'
+    jwtVersion = '0.13.0'
+    awsSdkVersion = '2.61.5'
+    springCloudVersion = '2026.0.1'
 }
 
-// Spring Boot 4.0.10의 관리 버전 이후 배포된 보안 패치
-ext['tomcat.version'] = '11.0.30'
+// Boot 4.2.1의 관리 버전보다 먼저 적용하는 보안 패치. Jackson 2는 JJWT에서도 사용한다.
+ext['jackson-2-bom.version'] = '2.21.10'
+ext['jackson-bom.version'] = '3.1.10'
 ext['httpclient5.version'] = '5.6.6'
-ext['httpcore5.version'] = '5.4.4'
 
 dependencyManagement {
     imports {
@@ -56,7 +65,7 @@ dependencies {
     implementation 'org.springframework.cloud:spring-cloud-starter-bootstrap'
     
     // API 문서화
-    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.3'
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.0'
     
     // JWT 인증
     implementation "io.jsonwebtoken:jjwt-api:${jwtVersion}"
@@ -72,7 +81,7 @@ dependencies {
     runtimeOnly 'com.mysql:mysql-connector-j'
     
     // Guava (RateLimiter)
-    implementation 'com.google.guava:guava:33.7.2-jre'
+    implementation 'com.google.guava:guava:33.8.0-jre'
 
     // Caffeine (날씨 로컬 캐시 - TTL/크기 제한/통계)
     implementation 'com.github.ben-manes.caffeine:caffeine'
@@ -96,7 +105,12 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
     // Embedded Redis (Java 21 호환 fork) - IP 차단 통합 테스트용
-    testImplementation 'com.github.codemonstur:embedded-redis:1.4.3'
+    testImplementation 'com.github.codemonstur:embedded-redis:1.4.4'
+    constraints {
+        testImplementation('org.json:json:20261213') {
+            because '테스트용 Redis 클라이언트의 CVE-2026-59171 수정판 사용'
+        }
+    }
     testRuntimeOnly 'com.h2database:h2'
     testCompileOnly 'org.projectlombok:lombok'
     testAnnotationProcessor 'org.projectlombok:lombok'

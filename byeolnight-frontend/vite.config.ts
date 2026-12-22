@@ -18,6 +18,8 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
+    // Vite 8로 전환해도 기존 Vite 6 빌드가 지원하던 브라우저를 유지한다.
+    target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
     minify: 'terser',
     terserOptions: {
       compress: {

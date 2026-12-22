@@ -1,0 +1,29 @@
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+
+// 저장소의 의존성 잠금 설정은 바꾸지 않고 OSV-Scanner에 실제 선택된 모듈을 전달한다.
+rootProject { project ->
+    project.tasks.register('exportScaInventory') {
+        doLast {
+            def coordinates = { configuration ->
+                configuration.incoming.artifacts.artifacts
+                    .collect { it.id.componentIdentifier }
+                    .findAll { it instanceof ModuleComponentIdentifier }
+                    .collect { "${it.group}:${it.module}:${it.version}".toString() } as Set
+            }
+            def runtime = coordinates(project.configurations.runtimeClasspath)
+            def tooling = coordinates(project.buildscript.configurations.classpath)
+            ['compileClasspath', 'testCompileClasspath', 'testRuntimeClasspath',
+             'annotationProcessor', 'testAnnotationProcessor'].each { name ->
+                tooling.addAll(coordinates(project.configurations.getByName(name)))
+            }
+            [runtime: runtime, tooling: tooling - runtime].each { scope, modules ->
+                if (!modules) throw new GradleException("No modules resolved for ${scope}")
+                def file = new File(System.getenv('SCA_DIR'), "${scope}/gradle.lockfile")
+                file.parentFile.mkdirs()
+                file.withWriter('UTF-8') { writer ->
+                    modules.sort().each { writer.writeLine("${it}=${scope}") }
+                }
+            }
+        }
+    }
+}

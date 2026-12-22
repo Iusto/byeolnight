@@ -1,25 +1,35 @@
+// Boot 플러그인의 전이 의존성은 애플리케이션 BOM으로 관리되지 않는다.
+buildscript {
+    repositories { mavenCentral() }
+    dependencies {
+        classpath platform('tools.jackson:jackson-bom:3.1.10')
+        constraints {
+            classpath 'org.apache.commons:commons-lang3:3.22.0'
+            classpath 'org.apache.httpcomponents.client5:httpclient5:5.6.6'
+        }
+    }
+}
+
 plugins {
     id 'java'
-    id 'org.springframework.boot' version '4.0.10'
+    id 'org.springframework.boot' version '4.2.1'
     id 'io.spring.dependency-management' version '1.1.7'
 }
 
 group = 'com.byeolnight'
 version = '0.0.1-SNAPSHOT'
-sourceCompatibility = '21'
 
 repositories {
     mavenCentral()
 }
 
-// Spring Boot 4.0.10의 관리 버전 이후 배포된 보안 패치
-ext['tomcat.version'] = '11.0.30'
+// Boot 4.2.1의 관리 버전보다 먼저 적용하는 보안 패치
+ext['jackson-bom.version'] = '3.1.10'
 ext['httpclient5.version'] = '5.6.6'
-ext['httpcore5.version'] = '5.4.4'
 
 dependencyManagement {
     imports {
-        mavenBom "org.springframework.cloud:spring-cloud-dependencies:2025.1.5"
+        mavenBom "org.springframework.cloud:spring-cloud-dependencies:2026.0.1"
     }
 }
 
@@ -27,6 +37,11 @@ dependencies {
     implementation 'org.springframework.cloud:spring-cloud-config-server'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
 }
 
 java {

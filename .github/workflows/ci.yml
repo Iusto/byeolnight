@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [ main, develop ]
 
+permissions:
+  contents: read
+
 jobs:
   test:
     name: 백엔드 테스트
@@ -37,19 +40,21 @@ jobs:
 
     steps:
     - name: 코드 체크아웃
-      uses: actions/checkout@v4
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
 
     - name: 천문대 점검 회귀 테스트
       run: python3 -B -m unittest discover -s ops/observatories
 
     - name: JDK 21 설정
-      uses: actions/setup-java@v4
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
       with:
         java-version: '21'
         distribution: 'temurin'
 
     - name: Gradle 캐시 설정
-      uses: actions/cache@v4
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
           ~/.gradle/caches
@@ -70,7 +75,7 @@ jobs:
         echo "JWT_SECRET=test-secret-key-for-github-actions" >> $GITHUB_ENV
 
     - name: Gradle 실행 권한 설정
-      run: chmod +x ./gradlew
+      run: chmod +x ./gradlew ./config-server/gradlew
 
     - name: 운영 스키마 마이그레이션 호환성 검증
       run: |
@@ -148,16 +153,23 @@ jobs:
     - name: 테스트 및 빌드
       env:
         GRADLE_OPTS: "-Xmx2g -XX:MaxMetaspaceSize=512m"
-      run: ./gradlew test --no-daemon -Dspring.profiles.active=test
+      run: |
+        ./gradlew test bootJar --no-daemon -Dspring.profiles.active=test
+        (cd config-server && ./gradlew test bootJar --no-daemon)
+
+    - name: 배포 이미지 빌드와 Alpine 패치 하한 검증
+      run: |
+        docker build --pull --tag byeolnight-app:ci .
+        docker build --pull --tag byeolnight-config:ci ./config-server
         
     - name: 테스트 결과 업로드
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       if: always()
       with:
         name: test-results
         path: |
-          build/reports/tests/test/
           build/reports/
+          config-server/build/reports/tests/test/
 
   frontend-test:
     name: 프론트엔드 테스트
@@ -165,15 +177,17 @@ jobs:
     
     steps:
     - name: 코드 체크아웃
-      uses: actions/checkout@v4
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
 
     - name: pnpm 설치
-      uses: pnpm/action-setup@v6
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       with:
         version: '10.34.10'
 
     - name: Node.js 설정
-      uses: actions/setup-node@v6
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: '24'
         cache: 'pnpm'
@@ -181,7 +195,14 @@ jobs:
 
     - name: 의존성 설치
       working-directory: ./byeolnight-frontend
-      run: pnpm install --frozen-lockfile
+      run: pnpm install --frozen-lockfile --strict-peer-dependencies
+
+    - name: 앱과 빌드 설정 타입 검사 및 린트
+      working-directory: ./byeolnight-frontend
+      run: |
+        pnpm run type-check
+        pnpm exec tsc -p tsconfig.node.json --noEmit
+        pnpm run lint
 
     - name: 프론트엔드 회귀 테스트
       working-directory: ./byeolnight-frontend
@@ -190,3 +211,55 @@ jobs:
     - name: 빌드 테스트
       working-directory: ./byeolnight-frontend
       run: pnpm run build
+
+  sca:
+    name: 의존성 보안 검사
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+    steps:
+      - name: 검사 대상 체크아웃
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: candidate
+          persist-credentials: false
+      - name: PR 기준 커밋 또는 푸시 직전 커밋 체크아웃
+        if: env.BASE_SHA != '0000000000000000000000000000000000000000'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.BASE_SHA }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: OSV-Scanner 설치 및 체크섬 검증
+        env:
+          VERSION: v2.8.0
+          SHA256: 8ef2f8645e489d8801cfa658c6e7baca2a51e8972170a09e80bedd4ccb768494
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o osv-scanner "https://github.com/google/osv-scanner/releases/download/$VERSION/osv-scanner_linux_amd64"
+          echo "$SHA256  osv-scanner" | sha256sum --check
+          chmod +x osv-scanner
+      - name: 전체 의존성 검사 및 신규 High 이상 판정
+        run: |
+          python3 -B -m unittest discover -s candidate/.github/ci
+          args=()
+          if [[ "$BASE_SHA" != 0000000000000000000000000000000000000000 ]]; then
+            args+=(--base base)
+          fi
+          python3 -I candidate/.github/ci/sca.py --scanner "$RUNNER_TEMP/osv-scanner" \
+            --candidate candidate --reports "$RUNNER_TEMP/sca-report" "${args[@]}"
+      - name: 의존성 목록과 신규 권고 업로드
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sca-report
+          path: |
+            ${{ runner.temp }}/sca-report/inventory.json
+            ${{ runner.temp }}/sca-report/new-high.json
+          retention-days: 14
+          if-no-files-found: error

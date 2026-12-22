@@ -18,11 +18,10 @@ main
 - [x] **Require status checks to pass before merging**
   - [x] Require branches to be up to date before merging
   - 필수 체크:
-    - `check-branch`
-    - `commit-convention`
-    - `quality-gate`
-    - `build`
-    - `test`
+    - `PR 유효성 검사`
+    - `백엔드 테스트`
+    - `프론트엔드 테스트`
+    - `의존성 보안 검사`
 
 - [x] **Require conversation resolution before merging**
 
@@ -48,9 +47,10 @@ develop
 
 - [x] **Require status checks to pass before merging**
   - 필수 체크:
-    - `quality-gate`
-    - `build`
-    - `test`
+    - `PR 유효성 검사`
+    - `백엔드 테스트`
+    - `프론트엔드 테스트`
+    - `의존성 보안 검사`
 
 - [x] **Require conversation resolution before merging**
 
@@ -64,7 +64,7 @@ develop
 3. ❌ feature 브랜치 → main PR 생성 불가
 4. ❌ main 브랜치 직접 푸시 불가
 5. ✅ 테스트 실패 시 머지 불가
-6. ✅ 커밋 컨벤션 위반 시 머지 불가
+6. ✅ 새 High 또는 Critical 의존성 권고가 추가되면 [의존성 보안 검사](ci/README.md) 실패
 
 ### 워크플로우 확인
 ```bash
