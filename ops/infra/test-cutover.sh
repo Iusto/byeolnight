@@ -55,10 +55,10 @@ trap 'echo "Test failed on line $LINENO" >&2' ERR
 seed
 bash "$root/ops/infra/upgrade.sh"
 verify
-version=$(sql <<< 'SELECT VERSION();')
+version=$(sql <<< 'SELECT VERSION_WITH_UPDATE();')
 package=$(docker compose exec -T mysql printenv MYSQL_VERSION)
 echo "MySQL server $version / package $package"
-[[ $version == 8.4.13 || $version == 8.4.13.1* ]]
+[[ ${version%%-*} == 8.4.13.1 ]]
 [[ $package == 8.4.13.1-* ]]
 docker compose up -d --wait --no-deps app
 before=$(docker compose ps -q app)

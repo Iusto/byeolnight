@@ -203,6 +203,9 @@ mysql_new=$(service_id mysql)
 redis_new=$(service_id redis)
 wait_for_data "$mysql_new" "$redis_new"
 [[ $(image_id "$mysql_new") == "$new_mysql" && $(image_id "$redis_new") == "$new_redis" ]]
+db_version=$(sql "$mysql_new" -e 'SELECT VERSION_WITH_UPDATE()')
+[[ "mysql:${db_version%%-*}" == "${target[mysql]%%@*}" ]] || die "MySQL 패치 버전 불일치"
+echo "✅ MySQL 서버 패치 버전 $db_version"
 inventory "$mysql_new" "$redis_new" > "$backup/after"
 cmp -s "$backup/before" "$backup/after" || die "교체 후 데이터 비교 실패"
 trap - EXIT INT TERM
