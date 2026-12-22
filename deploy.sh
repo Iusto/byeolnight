@@ -41,7 +41,7 @@ log_container_versions() {
     image=$(docker inspect --format '{{.Image}}' "$id") || image=unknown
     echo "📦 $service image=$image"
     case "$service" in
-      mysql) version_command=(mysqld --version) ;;
+      mysql) version_command=(sh -c 'mysqld --version && echo "MySQL package $MYSQL_VERSION"') ;;
       redis) version_command=(redis-server --version) ;;
       nginx) version_command=(nginx -v) ;;
       app|config-server)

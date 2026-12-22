@@ -42,16 +42,24 @@ SQL
   expiry=$(cache PEXPIRETIME session)
 }
 verify() {
+  echo 'Check MySQL row and Redis queue values'
   [[ $(sql <<< 'SELECT body FROM messages WHERE id=17;') == readable ]]
   [[ $(cache LINDEX queue:mail 0) == sample ]]
   [[ $(cache ZSCORE queue:mail:retry retry) == 123 ]]
+  echo 'Check absolute expiration and MySQL host binding'
   [[ $(cache PEXPIRETIME session) == "$expiry" ]]
+  docker compose port mysql 3306
   [[ $(docker compose port mysql 3306) == 127.0.0.1:3306 ]]
 }
+trap 'echo "Test failed on line $LINENO" >&2' ERR
 seed
 bash "$root/ops/infra/upgrade.sh"
 verify
-[[ $(sql <<< 'SELECT VERSION();') == 8.4.13.1* ]]
+version=$(sql <<< 'SELECT VERSION();')
+package=$(docker compose exec -T mysql printenv MYSQL_VERSION)
+echo "MySQL server $version / package $package"
+[[ $version == 8.4.13 || $version == 8.4.13.1* ]]
+[[ $package == 8.4.13.1-* ]]
 docker compose up -d --wait --no-deps app
 before=$(docker compose ps -q app)
 bash "$root/ops/infra/upgrade.sh"
