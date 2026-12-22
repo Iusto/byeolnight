@@ -7,7 +7,7 @@ interface CategoryBannerProps {
 export default function CategoryBanner({ category }: CategoryBannerProps) {
   const { t } = useTranslation();
 
-  const banners: Record<string, JSX.Element> = {
+  const banners: Record<string, React.JSX.Element> = {
     NEWS: (
       <div className="mb-4 sm:mb-6 p-3 sm:p-4 bg-blue-900/30 rounded-lg border border-blue-600/30">
         <div className="flex items-center gap-2 sm:gap-3 mb-1 sm:mb-2">
