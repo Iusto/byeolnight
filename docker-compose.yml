@@ -94,7 +94,7 @@ services:
       - byeolnight-network
 
   redis:
-    image: redis:7-alpine
+    image: redis:8-alpine
     environment:
       - REDIS_PASSWORD=${REDIS_PASSWORD}
     volumes:
