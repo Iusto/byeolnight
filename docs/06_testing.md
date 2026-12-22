@@ -71,7 +71,7 @@ sh ./gradlew test --tests 'SchedulerCronExpressionTest'
 
 [CI 워크플로](../.github/workflows/ci.yml)는 `develop`과 `main` 브랜치의 푸시와 PR에서 앱과 Config Server의 테스트와 실행 JAR 빌드, [컨테이너 패치 검사](./18_container-patches.md)를 실행한다. 별도 MySQL 8에서 [SQL 마이그레이션](../db/migration/)을 적용하고 `blind_type` 컬럼과 뉴스·토론 공개 상태를 확인한다.
 
-프론트엔드에서는 Node.js 24와 pnpm 10.34.10을 사용한다. 아래 명령으로 CI의 타입 검사, 린트, 천문대·[편집기](../byeolnight-frontend/test/postEditor.test.mjs)·[다국어](../byeolnight-frontend/test/i18n.test.mjs) 테스트와 빌드를 재현한다.
+프론트엔드에서는 Node.js 24와 pnpm 10.34.10을 사용한다. 아래 명령으로 CI의 타입 검사, 린트, 천문대·[채팅 스크롤](../byeolnight-frontend/test/chatHistory.test.mjs)·[편집기](../byeolnight-frontend/test/postEditor.test.mjs)·[다국어](../byeolnight-frontend/test/i18n.test.mjs) 테스트와 빌드를 재현한다.
 
 ```sh
 cd byeolnight-frontend

@@ -134,13 +134,13 @@ PY
 
 ## 6. 테스트와 재현
 
-저장소 루트에서 실행한다. Python 테스트는 예제 HTML, 임시 디렉터리와 모의 응답으로 판정과 파일 저장을 확인한다. 운영 서버에 접속하거나 공개 지도를 바꾸지 않는다. [PR #195](https://github.com/Iusto/byeolnight/pull/195) 기준으로 Python 38건과 프런트엔드 4건을 실행한다.
+저장소 루트에서 실행한다. Python 테스트는 예제 HTML, 임시 디렉터리와 모의 응답으로 판정과 파일 저장을 확인한다. 운영 서버에 접속하거나 공개 지도를 바꾸지 않는다. 아래 명령은 천문대 관련 Python 테스트 38건과 프론트엔드 테스트 4건을 실행한다.
 
 ```sh
 python3 -B -m unittest discover -s ops/observatories
 cd byeolnight-frontend
-npm ci
-npm test
+pnpm install --frozen-lockfile --strict-peer-dependencies
+node --test test/observatoryCatalog.test.mjs
 ```
 
 | 테스트 파일 | 확인하는 동작 |

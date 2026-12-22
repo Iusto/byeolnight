@@ -6,7 +6,7 @@
 이 때문에 두 가지 문제가 있었다.
 
 1. **정확성** — 같은 메시지가 두 번 나오거나, 영영 조회되지 않는 메시지가 생긴다.
-2. **성능** — 30건을 뽑기 위해 15만 행을 스캔했다. 스크롤을 내릴수록 더 느려진다.
+2. **성능** — 30건을 뽑기 위해 15만 행을 스캔했다. 더 오래된 대화를 조회할수록 느려졌다.
 
 정렬 기준을 커서와 같은 `id`로 통일하고, `(room_id, id DESC)` 인덱스를 추가해 해결했다.
 
@@ -199,6 +199,16 @@ private Long parseCursor(String beforeId) {
 정상 커서가 id 기준으로 조회되는지 검증한다.
 
 ---
+
+## 화면에서 이전 대화 읽기
+
+위 MySQL 실험의 조회 단위는 30건이다. 실제 [채팅창](../byeolnight-frontend/src/components/chat/ChatSidebar.tsx)은 맨 위에 도달하면 가장 오래된 메시지의 ID를 커서로 **20건씩** 요청한다. 이전에는 이력이 추가돼도 최신 메시지로 스크롤이 이동해 사용자가 여러 번 위로 올려야 했다.
+
+- [스크롤 보정](../byeolnight-frontend/src/components/chat/chatHistory.ts)은 기존 첫 메시지 위에 새로 생긴 높이만큼 화면 위치를 조정한다. 요청 중 아래에 도착한 실시간 메시지의 높이는 계산에서 빠진다.
+- 화면이 맨 아래에서 2px 이내에 있을 때만 새 메시지를 따라간다. 이전 대화를 읽는 동안에는 기존 행을 유지하고, 이력과 실시간 수신이 겹치면 같은 ID를 한 번만 표시한다.
+- [채팅 서비스](../src/main/java/com/byeolnight/service/chat/ChatService.java)는 저장된 메시지의 ID와 시각을 WebSocket 응답에도 넣는다. 이력을 다시 조회해도 같은 시각을 표시할 수 있다.
+
+[화면 회귀 테스트](../byeolnight-frontend/test/chatHistory.test.mjs)는 세 번 연속 이력을 불러오거나 중간에 새 메시지가 도착해도 읽던 위치가 유지되는지 확인한다. [WebSocket 테스트](../src/test/java/com/byeolnight/config/ChatWebSocketHandlerTest.java)는 저장 결과와 실시간 응답의 ID와 시각을 대조한다.
 
 ## 6. 배운 것
 

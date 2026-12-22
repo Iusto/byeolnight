@@ -43,7 +43,7 @@ Lightsail과 이전 시점의 스냅샷을 한 달 내내 유지하면 **월 약
 
 ### 프로젝트 설정
 
-저장소를 처음 받는 경우 `git clone https://github.com/Iusto/byeolnight.git`을 실행하고 프로젝트 루트로 이동한다. 앱과 Config Server는 별도 Gradle 프로젝트다. 프론트엔드의 GitHub CI와 배포는 Node.js 24와 pnpm 10.34.10을 사용하며 아래 로컬 검증은 Node.js 22.16.0과 npm 10.9.2에서 수행했다.
+저장소를 처음 받는 경우 `git clone https://github.com/Iusto/byeolnight.git`을 실행하고 프로젝트 루트로 이동한다. 앱과 Config Server는 별도 Gradle 프로젝트다. 프론트엔드는 CI와 같은 Node.js 24와 pnpm 10.34.10으로 검증한다. [package.json](../byeolnight-frontend/package.json)의 `packageManager` 필드에서 프로젝트의 pnpm 버전을 지정한다.
 
 ```sh
 # 앱과 Config Server 빌드
@@ -52,19 +52,21 @@ sh ./config-server/gradlew -p config-server clean build
 
 # 프론트엔드 회귀 테스트, 타입 검사, 린트와 빌드
 cd byeolnight-frontend
-npm ci --no-audit --no-fund
-npm test
-npm run type-check
-npm run lint
-npm run build
+pnpm install --frozen-lockfile --strict-peer-dependencies
+pnpm run type-check
+pnpm exec tsc -p tsconfig.node.json --noEmit
+pnpm run lint
+pnpm test
+pnpm run build
 ```
 
 ### 로컬 실행 방법
 
-1. 테스트 전용 MySQL과 Redis를 준비한다. 테스트 프로필의 DB·Redis 연결 정보와 애플리케이션이 사용하는 외부 연동의 테스트용 값을 별도 설정 디렉터리에 둔다. 여기서는 `audit` 프로필에 맞춰 `byeolnight-audit.properties`를 준비한다. 설정 전달을 확인할 수 있도록 테스트용 `site.base-url`을 지정한다.
+1. 테스트 전용 MySQL과 Redis를 준비한다. 테스트 프로필의 DB·Redis 연결 정보와 애플리케이션이 사용하는 외부 연동의 테스트용 값을 별도 설정 디렉터리에 둔다. 여기서는 `audit` 프로필에 맞춰 `byeolnight-audit.properties`를 준비한다. 설정 전달을 확인할 수 있도록 테스트용 `site.base-url`을 지정한다. 로컬에서 로그인을 검증할 때는 이 프로필에만 `app.security.cookie.domain=`을 빈 값으로 설정해 [인증 쿠키](../src/main/java/com/byeolnight/service/auth/AuthCookieService.java)가 운영 도메인으로 제한되지 않도록 한다.
 2. Config Server에서 `SPRING_CLOUD_CONFIG_SERVER_NATIVE_SEARCH_LOCATIONS`를 해당 디렉터리의 `file:` URI로 지정하고, 프로젝트 루트에서 `sh ./config-server/gradlew -p config-server bootRun`으로 기동한다.
 3. 별도 터미널에서 앱의 `SPRING_PROFILES_ACTIVE=audit`, `CONFIG_SERVER_URI=http://127.0.0.1:8888`, `CONFIG_SERVER_FAIL_FAST=true`를 지정한 뒤 `sh ./gradlew bootRun`을 실행한다.
-4. 프론트엔드는 `byeolnight-frontend`에서 `npm run dev`로 시작한다. Vite는 기본적으로 `/api` 요청을 로컬 8080번 포트에 전달한다. [Vite 설정](../byeolnight-frontend/vite.config.ts)
+4. `byeolnight-frontend/.env.local`에 `VITE_API_BASE_URL=/api`를 지정한다. [Axios](../byeolnight-frontend/src/lib/axios.ts)가 요청에 `/api`를 붙이고 [Vite 프록시](../byeolnight-frontend/vite.config.ts)가 `http://localhost:8080`으로 전달한다. 셸에서 같은 변수를 설정하면 프록시 대상까지 바뀌므로 이 값은 파일에서만 지정한다.
+5. `byeolnight-frontend`에서 `pnpm run dev`를 실행하고 `http://localhost:5173`으로 접속한다. [채팅 WebSocket](../byeolnight-frontend/src/components/chat/ChatConnector.ts)은 `VITE_WS_URL`이 없으면 localhost에서 `ws://localhost:8080/ws`로 직접 연결한다.
 
 | 로컬 접속 URL | 확인할 내용 |
 | --- | --- |
@@ -75,7 +77,7 @@ npm run build
 
 ### Config Server 연동 검증
 
-2026-12-04 [보안 업데이트](https://github.com/Iusto/byeolnight/pull/186) 당시 앱 테스트 336개가 통과했다. Config Server는 별도 테스트 소스가 없어 JAR 기동 후 전용 MySQL 8.0.41과 Redis 7.4.11 환경에서 앱까지 설정이 전달되는지 확인했다. [서버 설정](../config-server/src/main/resources/application.yml) · [클라이언트 설정](../src/main/resources/bootstrap.yml)
+2026-12-04 [보안 업데이트](https://github.com/Iusto/byeolnight/pull/186) 당시 앱 테스트 336개가 통과했다. 당시 Config Server는 별도 테스트 소스가 없어 JAR 기동 후 전용 MySQL 8.0.41과 Redis 7.4.11 환경에서 앱까지 설정이 전달되는지 확인했다. [서버 설정](../config-server/src/main/resources/application.yml) · [클라이언트 설정](../src/main/resources/bootstrap.yml)
 
 | 기본 포트에서 확인할 요청 | 확인한 결과 |
 | --- | --- |
@@ -83,7 +85,7 @@ npm run build
 | `GET http://127.0.0.1:8080/robots.txt` | HTTP 200. 앱이 같은 값을 사이트맵 주소에 사용했다. |
 | `GET http://127.0.0.1:8080/v3/api-docs` | HTTP 200. OpenAPI 3.1.0 문서에 경로 155개와 스키마 127개가 생성됐다. |
 
-OAuth 제공자 로그인, AWS 연동, 운영 배포는 이 로컬 검증 범위에서 제외했다.
+OAuth 제공자 로그인, AWS 연동, 운영 배포는 이 로컬 검증 범위에서 제외했다. 현재는 [Config Server 통합 테스트](./06_testing.md#검증-범위)에서 로컬 설정 파일을 읽어 프로필별 HTTP 응답을 확인한다.
 
 ## MySQL 일일 백업
 
