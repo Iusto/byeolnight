@@ -1,6 +1,8 @@
 package com.byeolnight.controller.admin;
 
 import com.byeolnight.dto.admin.IpBlockRequestDto;
+import com.byeolnight.entity.log.SiteSecurityEvent;
+import com.byeolnight.service.admin.SecurityEventService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -27,6 +29,7 @@ import java.util.stream.Collectors;
 public class AdminIpController {
 
     private final StringRedisTemplate redisTemplate;
+    private final SecurityEventService securityEvents;
 
     @Operation(summary = "차단된 IP 목록 조회", description = "로그인 실패 등으로 인해 차단된 IP 주소 목록을 조회합니다.")
     @ApiResponses({
@@ -57,7 +60,9 @@ public class AdminIpController {
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/blocked-ips")
     public ResponseEntity<com.byeolnight.infrastructure.common.CommonResponse<String>> unblockIp(@RequestParam String ip) {
-        redisTemplate.delete("blocked:ip:" + ip);
+        if (Boolean.TRUE.equals(redisTemplate.delete("blocked:ip:" + ip))) {
+            securityEvents.record(SiteSecurityEvent.Type.UNBLOCK);
+        }
         return ResponseEntity.ok(com.byeolnight.infrastructure.common.CommonResponse.success("IP 차단이 해제되었습니다."));
     }
 
@@ -78,6 +83,7 @@ public class AdminIpController {
         }
 
         redisTemplate.opsForValue().set("blocked:ip:" + ip, "true", duration, TimeUnit.MINUTES);
+        securityEvents.record(SiteSecurityEvent.Type.MANUAL_BLOCK);
         return ResponseEntity.ok(com.byeolnight.infrastructure.common.CommonResponse.success("IP가 차단되었습니다."));
     }
 

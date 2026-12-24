@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { HomeObservation } from '../../hooks/useHomeObservation';
+import { useIssUsage } from '../../hooks/useSiteUsage';
 import type { Post } from '../../types/post';
 
 interface TodaySpaceCardProps {
@@ -64,6 +65,7 @@ export default function TodaySpaceCard({ observation, latestNews, latestCinema }
   } = observation.location;
   const { data: weather, isLoading: weatherLoading, error: weatherError } = observation.weather;
   const { data: iss, isLoading: issLoading, error: issError } = observation.iss;
+  const issRef = useIssUsage(!locationLoading && !issLoading && !issError && !!iss?.nextPassTime);
 
   const scoreAvailable = weather?.dataStatus !== 'UNAVAILABLE' && weather?.observationScore != null;
   const quality = weather?.observationQuality ?? 'UNKNOWN';
@@ -164,7 +166,7 @@ export default function TodaySpaceCard({ observation, latestNews, latestCinema }
           {t('observatories.title')} <span aria-hidden="true">→</span>
         </Link>
 
-        <div className="rounded-xl border border-cyan-400/15 bg-cyan-400/[0.05] p-3.5">
+        <div ref={issRef} className="rounded-xl border border-cyan-400/15 bg-cyan-400/[0.05] p-3.5">
           <div className="mb-2 flex items-center justify-between">
             <h3 className="text-sm font-bold text-cyan-100">🛰️ {t('weather.iss_next_observation')}</h3>
             {iss?.visibilityQuality && (

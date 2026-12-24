@@ -2,8 +2,10 @@ package com.byeolnight.integration;
 
 import com.byeolnight.controller.admin.AdminIpController;
 import com.byeolnight.dto.admin.IpBlockRequestDto;
+import com.byeolnight.entity.log.SiteSecurityEvent;
 import com.byeolnight.infrastructure.common.CommonResponse;
 import com.byeolnight.repository.log.AuditSignupLogRepository;
+import com.byeolnight.service.admin.SecurityEventService;
 import com.byeolnight.service.user.UserSecurityService;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -22,6 +24,9 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 /**
  * IP 차단 회귀 방지 통합 테스트.
@@ -48,6 +53,7 @@ class IpBlockRedisIntegrationTest {
 
     private AdminIpController adminIpController;
     private UserSecurityService userSecurityService;
+    private final SecurityEventService securityEvents = mock(SecurityEventService.class);
 
     @BeforeAll
     static void startRedis() throws IOException {
@@ -78,7 +84,7 @@ class IpBlockRedisIntegrationTest {
 
         // 관리자 컨트롤러와 보안 서비스에 '동일한' 실제 RedisTemplate 주입,
         // 나머지 협력자는 이 시나리오에서 쓰이지 않으므로 mock 처리.
-        adminIpController = new AdminIpController(redisTemplate);
+        adminIpController = new AdminIpController(redisTemplate, securityEvents);
         userSecurityService = new UserSecurityService(
                 mock(AuditSignupLogRepository.class),
                 redisTemplate,
@@ -130,6 +136,11 @@ class IpBlockRedisIntegrationTest {
 
             // then
             assertThat(userSecurityService.isIpBlocked(ip)).isFalse();
+            // 이미 해제된 키를 다시 제거해도 보안 통계에는 해제가 추가되지 않는다.
+            adminIpController.unblockIp(ip);
+            verify(securityEvents).record(SiteSecurityEvent.Type.MANUAL_BLOCK);
+            verify(securityEvents).record(SiteSecurityEvent.Type.UNBLOCK);
+            verifyNoMoreInteractions(securityEvents);
         }
 
         @Test
@@ -191,6 +202,7 @@ class IpBlockRedisIntegrationTest {
 
         // then
         assertThat(response.getStatusCode().is4xxClientError()).isTrue();
+        verifyNoInteractions(securityEvents);
         assertThat(getBlockedIps()).isEmpty();
     }
 }

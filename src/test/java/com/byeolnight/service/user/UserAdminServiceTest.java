@@ -2,6 +2,7 @@ package com.byeolnight.service.user;
 
 import com.byeolnight.entity.user.User;
 import com.byeolnight.repository.user.UserRepository;
+import com.byeolnight.repository.admin.MemberUsageRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,6 +20,16 @@ import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
 class UserAdminServiceTest {
+    @Mock
+    private MemberUsageRepository memberUsageRepository;
+
+    @Test
+    void 탈퇴하면_회원별_방문_이력을_삭제한다() {
+        User member = User.builder().id(42L).build();
+        given(userQueryService.findById(42L)).willReturn(member);
+        userAdminService.withdraw(42L, "관리자 처리");
+        verify(memberUsageRepository).deleteForWithdrawal(42L);
+    }
 
     @Mock
     private UserRepository userRepository;

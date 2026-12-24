@@ -20,6 +20,7 @@ const PasswordReset = lazy(() => import('./pages/PasswordReset'));
 // 모듈형 관리자 패널
 const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'));
 const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage'));
+const AdminUsagePage = lazy(() => import('./pages/admin/AdminUsagePage'));
 const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage'));
 const AdminPostsPage = lazy(() => import('./pages/admin/AdminPostsPage'));
 const AdminCommentsPage = lazy(() => import('./pages/admin/AdminCommentsPage'));
@@ -84,6 +85,7 @@ function App() {
           }
         >
           <Route index element={<AdminDashboardPage />} />
+          <Route path="usage" element={<AdminUsagePage />} />
           <Route path="users" element={<AdminUsersPage />} />
           <Route path="posts" element={<AdminPostsPage />} />
           <Route path="comments" element={<AdminCommentsPage />} />

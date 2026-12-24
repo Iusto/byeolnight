@@ -4,6 +4,7 @@ import com.byeolnight.dto.user.UserSummaryDto;
 import com.byeolnight.entity.user.User;
 import com.byeolnight.infrastructure.exception.NotFoundException;
 import com.byeolnight.repository.user.UserRepository;
+import com.byeolnight.repository.admin.MemberUsageRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -20,6 +21,7 @@ import java.util.List;
 public class UserAdminService {
 
     private final UserRepository userRepository;
+    private final MemberUsageRepository memberUsageRepository;
     private final UserQueryService userQueryService;
     private final UserSecurityService userSecurityService;
 
@@ -74,6 +76,7 @@ public class UserAdminService {
     public void withdraw(Long userId, String reason) {
         User user = userQueryService.findById(userId);
         user.withdraw(reason);
+        memberUsageRepository.deleteForWithdrawal(userId);
     }
 
     @Transactional

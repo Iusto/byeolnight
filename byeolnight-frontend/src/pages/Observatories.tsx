@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import ObservatoryMap from '../components/ui/ObservatoryMap';
 import { useObservatoryCatalog } from '../hooks/useObservatoryCatalog';
+import { useObservatoryUsage } from '../hooks/useSiteUsage';
 import { useWeatherObservation } from '../hooks/useWeatherData';
 import type { Observatory } from '../types/observatory';
 
@@ -61,6 +62,7 @@ function ObservatoryDirectory({ catalog }: { catalog: Observatory[] }) {
   const region = regions.includes(chosenRegion) ? chosenRegion : '';
   const sites = useMemo(() => region ? observatories.filter(site => site.region === region) : observatories, [observatories, region]);
   const selected = sites.find(site => site.id === selectedId);
+  useObservatoryUsage(selected?.id);
   useEffect(() => {
     if (chosenRegion !== region) setRegion(region);
     if (selectedId && !selected) setSelectedId(null);

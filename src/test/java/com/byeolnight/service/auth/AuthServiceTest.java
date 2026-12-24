@@ -3,10 +3,12 @@ package com.byeolnight.service.auth;
 import com.byeolnight.dto.user.LoginRequestDto;
 import com.byeolnight.entity.log.AuditLoginLog;
 import com.byeolnight.entity.log.AuditSignupLog;
+import com.byeolnight.entity.log.SiteSecurityEvent.Type;
 import com.byeolnight.entity.user.User;
 import com.byeolnight.infrastructure.security.JwtTokenProvider;
 import com.byeolnight.repository.log.AuditLoginLogRepository;
 import com.byeolnight.repository.log.AuditSignupLogRepository;
+import com.byeolnight.service.admin.SecurityEventService;
 import com.byeolnight.service.certificate.CertificateService;
 import com.byeolnight.service.user.UserAccountService;
 import com.byeolnight.service.user.UserAdminService;
@@ -75,6 +77,9 @@ class AuthServiceTest {
     private TokenService tokenService;
 
     @Mock
+    private SecurityEventService securityEvents;
+
+    @Mock
     private HttpServletRequest request;
 
     private User testUser;
@@ -128,6 +133,7 @@ class AuthServiceTest {
         assertThatThrownBy(() -> authService.authenticate(requestDto, request))
                 .isInstanceOf(BadCredentialsException.class)
                 .hasMessage("ACCOUNT_RECOVERY_REQUIRED:one-time-ticket");
+        verifyNoInteractions(securityEvents);
     }
 
     @Nested
@@ -154,6 +160,7 @@ class AuthServiceTest {
             assertThat(result.getRefreshTokenValidity()).isEqualTo(7 * 24 * 60 * 60 * 1000L);
 
             verify(userAdminService).resetLoginFailCount(testUser);
+            verifyNoInteractions(securityEvents);
             verify(auditLoginLogRepository).save(any(AuditLoginLog.class));
             verify(certificateService).checkAndIssueCertificates(testUser, CertificateService.CertificateCheckType.LOGIN);
             verify(tokenService).saveRefreshToken(
@@ -178,6 +185,7 @@ class AuthServiceTest {
                     .hasMessage("이메일 또는 비밀번호가 올바르지 않습니다.");
 
             verify(auditSignupLogRepository).save(any(AuditSignupLog.class));
+            verify(securityEvents, only()).record(Type.LOGIN_FAILURE);
         }
 
         @Test
@@ -199,6 +207,27 @@ class AuthServiceTest {
                     .hasMessageContaining("비밀번호가 올바르지 않습니다");
 
             verify(userAdminService).increaseLoginFailCount(testUser, TestMockConfig.getTestIp(), TestMockConfig.getTestUserAgent());
+            verify(securityEvents, only()).record(Type.LOGIN_FAILURE);
+        }
+
+        @Test
+        @DisplayName("5번째 실패와 이어진 잠긴 계정 접근은 각각 한 번씩 이상 시도로 기록한다")
+        void repeatedFailureAndLockedAccount() {
+            User user = testUser.toBuilder().loginFailCount(4).build();
+            given(userQueryService.findByEmail(testUser.getEmail())).willReturn(Optional.of(user));
+            willAnswer(call -> {
+                user.loginFail();
+                return null;
+            }).given(userAdminService).increaseLoginFailCount(eq(user), any(), any());
+
+            assertThatThrownBy(() -> authService.authenticate(loginRequest, request))
+                    .isInstanceOf(BadCredentialsException.class);
+            assertThatThrownBy(() -> authService.authenticate(loginRequest, request))
+                    .isInstanceOf(BadCredentialsException.class);
+
+            verify(securityEvents).record(Type.REPEATED_FAILURE);
+            verify(securityEvents).record(Type.LOCKED_ACCOUNT);
+            verifyNoMoreInteractions(securityEvents);
         }
     }
 
@@ -219,6 +248,7 @@ class AuthServiceTest {
                     .hasMessageContaining("1시간 차단되었습니다");
 
             verify(userQueryService, never()).findByEmail(anyString());
+            verify(securityEvents, only()).record(Type.BLOCKED_IP);
         }
     }
 }

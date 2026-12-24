@@ -220,7 +220,7 @@ export default function AdminDashboardPage() {
             <span className="text-sm font-normal text-gray-400">총 {stats.totalUsers.toLocaleString()}명</span>
           </h2>
           <div className="space-y-4">
-            <BarChart label="활성 사용자" value={stats.activeUsers} total={stats.totalUsers} color="bg-green-500" />
+            <BarChart label="정상 계정" value={stats.activeUsers} total={stats.totalUsers} color="bg-green-500" />
             <BarChart label="정지/차단 사용자" value={stats.suspendedUsers} total={stats.totalUsers} color="bg-orange-500" />
             <BarChart label="탈퇴 사용자" value={stats.withdrawnUsers} total={stats.totalUsers} color="bg-gray-500" />
           </div>
