@@ -116,6 +116,11 @@ dependencies {
     testAnnotationProcessor 'org.projectlombok:lombok'
 }
 
+// 지도에서 사용하는 기본 천문대 목록을 서버의 통계 입력 검증에도 사용한다.
+tasks.named('processResources') {
+    from('byeolnight-frontend/src/data/observatories.json')
+}
+
 test {
     useJUnitPlatform()
 

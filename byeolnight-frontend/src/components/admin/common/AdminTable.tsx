@@ -10,7 +10,7 @@ export interface Column<T> {
 interface AdminTableProps<T> {
   columns: Column<T>[];
   data: T[];
-  keyExtractor: (item: T) => string | number;
+  keyExtractor: (item: T, index: number) => string | number;
   emptyMessage?: string;
   loading?: boolean;
 }
@@ -44,9 +44,9 @@ export default function AdminTable<T>({
         </thead>
         <tbody>
           {data.length > 0 ? (
-            data.map((item) => (
+            data.map((item, index) => (
               <tr
-                key={keyExtractor(item)}
+                key={keyExtractor(item, index)}
                 className="border-t border-gray-700 hover:bg-[#252842]/50"
               >
                 {columns.map((col) => (

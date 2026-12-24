@@ -9,6 +9,7 @@ import com.byeolnight.infrastructure.exception.DuplicateNicknameException;
 import com.byeolnight.infrastructure.exception.PasswordMismatchException;
 import com.byeolnight.repository.log.AuditSignupLogRepository;
 import com.byeolnight.repository.user.UserRepository;
+import com.byeolnight.repository.admin.MemberUsageRepository;
 import com.byeolnight.service.auth.EmailAuthService;
 import com.byeolnight.service.auth.SocialRevokeService;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +28,7 @@ import java.util.Optional;
 public class UserAccountService {
 
     private final UserRepository userRepository;
+    private final MemberUsageRepository memberUsageRepository;
     private final AuditSignupLogRepository auditSignupLogRepository;
     private final UserSecurityService userSecurityService;
     private final EmailAuthService emailAuthService;
@@ -128,6 +130,7 @@ public class UserAccountService {
             }
         }
         user.withdraw(reason);
+        memberUsageRepository.deleteForWithdrawal(userId);
     }
 
     @Transactional

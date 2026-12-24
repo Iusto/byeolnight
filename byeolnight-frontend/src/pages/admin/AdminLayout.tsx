@@ -10,6 +10,7 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { path: '/admin', label: '대시보드', icon: '📊' },
+  { path: '/admin/usage', label: 'adminUsage.title', icon: '📈' },
   { path: '/admin/users', label: '사용자 관리', icon: '👥' },
   { path: '/admin/posts', label: '게시글 관리', icon: '📝' },
   { path: '/admin/comments', label: '댓글 관리', icon: '💬' },
@@ -19,7 +20,7 @@ const navItems: NavItem[] = [
 ];
 
 export default function AdminLayout() {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
   const location = useLocation();
   const { t } = useTranslation();
   const homeLabel = t('auth.home_tooltip');
@@ -31,7 +32,7 @@ export default function AdminLayout() {
         <aside
           className={`${
             collapsed ? 'w-16' : 'w-56'
-          } min-h-screen bg-[#1f2336]/80 backdrop-blur-md border-r border-purple-500/20 transition-all duration-300 flex flex-col`}
+          } min-h-screen shrink-0 bg-[#1f2336]/80 backdrop-blur-md border-r border-purple-500/20 transition-all duration-300 flex flex-col`}
         >
           {/* 사이드바 헤더 */}
           <div className="p-4 border-b border-purple-500/20 flex items-center justify-between">
@@ -40,6 +41,8 @@ export default function AdminLayout() {
             )}
             <button
               onClick={() => setCollapsed(!collapsed)}
+              aria-expanded={!collapsed}
+              aria-label={t('adminUsage.menu')}
               className="p-1.5 rounded-lg hover:bg-purple-500/20 text-purple-300 transition-colors text-lg"
             >
               {collapsed ? '▶' : '◀'}
@@ -58,6 +61,7 @@ export default function AdminLayout() {
               {!collapsed && <span className="text-sm font-medium">{homeLabel}</span>}
             </Link>
             {navItems.map((item) => {
+              const label = item.path === '/admin/usage' ? t(item.label) : item.label;
               const isActive = item.path === '/admin'
                 ? location.pathname === '/admin'
                 : location.pathname.startsWith(item.path) && item.path !== '/admin';
@@ -71,10 +75,11 @@ export default function AdminLayout() {
                       ? 'bg-purple-600/40 text-purple-200 border border-purple-400/50'
                       : 'text-gray-400 hover:bg-purple-500/20 hover:text-purple-300'
                   }`}
-                  title={collapsed ? item.label : undefined}
+                  title={collapsed ? label : undefined}
+                  aria-label={label}
                 >
                   <span className="flex-shrink-0 text-xl">{item.icon}</span>
-                  {!collapsed && <span className="text-sm font-medium">{item.label}</span>}
+                  {!collapsed && <span className="text-sm font-medium">{label}</span>}
                 </NavLink>
               );
             })}
@@ -89,7 +94,7 @@ export default function AdminLayout() {
         </aside>
 
         {/* 메인 콘텐츠 영역 */}
-        <main className="flex-1 p-6 overflow-auto">
+        <main className="min-w-0 flex-1 p-3 sm:p-6 overflow-auto">
           <Outlet />
         </main>
       </div>

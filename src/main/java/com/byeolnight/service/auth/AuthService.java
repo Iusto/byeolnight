@@ -2,12 +2,14 @@ package com.byeolnight.service.auth;
 
 import com.byeolnight.entity.log.AuditLoginLog;
 import com.byeolnight.entity.log.AuditSignupLog;
+import com.byeolnight.entity.log.SiteSecurityEvent.Type;
 import com.byeolnight.entity.user.User;
 import com.byeolnight.repository.log.AuditLoginLogRepository;
 import com.byeolnight.repository.log.AuditSignupLogRepository;
 import com.byeolnight.dto.user.LoginRequestDto;
 import com.byeolnight.infrastructure.security.JwtTokenProvider;
 import com.byeolnight.infrastructure.util.IpUtil;
+import com.byeolnight.service.admin.SecurityEventService;
 import com.byeolnight.service.certificate.CertificateService;
 import com.byeolnight.service.user.UserAccountService;
 import com.byeolnight.service.user.UserAdminService;
@@ -40,6 +42,8 @@ public class AuthService {
     private final AccountRecoveryService accountRecoveryService;
     private final AccountRecoveryTicketService accountRecoveryTicketService;
     private final TokenService tokenService;
+    private final SecurityEventService securityEvents;
+
     /**
      * 로그인 인증 처리
      */
@@ -71,6 +75,7 @@ public class AuthService {
 
     private void validateIpNotBlocked(String ip) {
         if (userSecurityService.isIpBlocked(ip)) {
+            securityEvents.record(Type.BLOCKED_IP);
             log.warn("🚫 차단된 IP 로그인 시도: {}", ip);
             throw new SecurityException("🚫 해당 IP는 비정상적인 로그인 시도(15회 이상)로 인해 1시간 차단되었습니다. 잠시 후 다시 시도해 주세요.");
         }
@@ -80,6 +85,7 @@ public class AuthService {
         User user = userQueryService.findByEmail(email)
                 .orElseThrow(() -> {
                     auditSignupLogRepository.save(AuditSignupLog.failure(email, ip, "존재하지 않는 이메일"));
+                    securityEvents.record(Type.LOGIN_FAILURE);
                     return new BadCredentialsException("이메일 또는 비밀번호가 올바르지 않습니다.");
                 });
 
@@ -93,16 +99,19 @@ public class AuthService {
             } else {
                 // 복구 불가능한 계정 (30일 경과)
                 auditSignupLogRepository.save(AuditSignupLog.failure(user.getEmail(), ip, "탈퇴 계정 복구 불가"));
+                securityEvents.record(Type.LOGIN_FAILURE);
                 throw new BadCredentialsException("탈퇴한 계정입니다.");
             }
         } else if (user.getStatus() != User.UserStatus.ACTIVE) {
             auditSignupLogRepository.save(AuditSignupLog.failure(user.getEmail(), ip, "비활성 상태: " + user.getStatus()));
+            securityEvents.record(Type.LOGIN_FAILURE);
             throw new BadCredentialsException("해당 계정은 로그인할 수 없습니다. 현재 상태: " + user.getStatus());
         }
 
         // 계정 잠금 확인
         if (user.isAccountLocked()) {
             auditSignupLogRepository.save(AuditSignupLog.failure(user.getEmail(), ip, "계정 잠김 상태"));
+            securityEvents.record(Type.LOCKED_ACCOUNT);
             throw new BadCredentialsException("🔒 계정이 잠겨 있습니다. 비밀번호 초기화를 통해 잠금을 해제하거나 관리자에게 문의하세요.");
         }
 
@@ -112,6 +121,7 @@ public class AuthService {
     private void validatePassword(String password, User user, String ip, String userAgent) {
         // 소셜 로그인 사용자는 비밀번호 검증 스킵
         if (user.isSocialUser()) {
+            securityEvents.record(Type.LOGIN_FAILURE);
             String providerName = user.getSocialProviderName();
             if (providerName != null) {
                 throw new BadCredentialsException("해당 이메일은 " + providerName + " 로그인으로 가입된 계정입니다. " + providerName + " 로그인을 이용해주세요.");
@@ -125,6 +135,12 @@ public class AuthService {
             // log.info("로그인 시도 실패: 비밀번호 불일치 - {} (IP: {})", user.getEmail(), ip);
 
             int failCount = user.getLoginFailCount();
+            // UserSecurityService가 Redis에 IP를 차단하는 15번째 실패만 차단 건수에 포함한다.
+            if (failCount == 15) {
+                securityEvents.record(Type.AUTO_BLOCK);
+            } else {
+                securityEvents.record(failCount >= 5 ? Type.REPEATED_FAILURE : Type.LOGIN_FAILURE);
+            }
             
             // IP 차단 경고 (15회 시 차단)
             if (failCount >= 15) {

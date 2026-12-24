@@ -14,6 +14,7 @@ interface AdminSearchFilterProps {
   searchValue: string;
   onSearchChange: (value: string) => void;
   searchPlaceholder?: string;
+  maxLength?: number;
   filterGroups?: FilterGroup[];
 }
 
@@ -29,6 +30,7 @@ export default function AdminSearchFilter({
   searchValue,
   onSearchChange,
   searchPlaceholder = '검색...',
+  maxLength,
   filterGroups = [],
 }: AdminSearchFilterProps) {
   return (
@@ -38,10 +40,12 @@ export default function AdminSearchFilter({
         <div className="flex justify-center">
           <input
             type="text"
+            aria-label={searchPlaceholder}
+            maxLength={maxLength}
             placeholder={searchPlaceholder}
             value={searchValue}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="w-80 px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500"
+            className="w-full max-w-80 px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500"
           />
         </div>
 

@@ -54,6 +54,7 @@ services:
     volumes:
       - ./logs:/app/logs
       - iss_tle_data:/app/data/iss
+      - /var/lib/byeolnight-observatory/public:/srv/observatories:ro
       - /etc/localtime:/etc/localtime:ro
     logging:
       driver: json-file

@@ -93,6 +93,7 @@ Windows PowerShell에서는 `.\gradlew.bat clean build`와 `.\config-server\grad
 | --- | --- |
 | 구조와 설계 | [계층과 설계 선택](./docs/03_architecture.md) · [도메인 모델과 업무 규칙](./docs/04_core-domains.md) · [기술 스택](./docs/05_tech-stack.md) · [데이터베이스](./docs/08_database-design.md) |
 | 보안 업데이트 | [의존성 검사](./.github/ci/README.md) · [컨테이너 패치와 복구](./docs/18_container-patches.md) |
+| 관리자 | [접속·이용 현황과 통계 집계 기준](./docs/19_admin-usage.md) |
 | 테스트와 성능 | [테스트 방법](./docs/06_testing.md) · [스케줄러 테스트](./docs/06_testing.md#스케줄러-테스트) · [k6 측정 기록](./docs/PERFORMANCE.md) · [채팅 조회 개선](./docs/16_chat-cursor-pagination.md) · [재현 SQL](./docs/sql/chat-pagination/README.md) |
 | 관측 기능 | [날씨 캐시](./docs/13_weather-caching-evolution.md) · [ISS 관측 예보](./docs/15_iss-pass-prediction.md) · [천문대 수집·검증·공개](./docs/17_observatory-automation.md) |
 | 회원과 콘텐츠 | [소셜 계정 복구](./docs/10_social-account-recovery.md) · [Axios 인증 처리](./docs/14_axios-interceptor-refactoring.md) · [이미지 검열과 업로드](./docs/11_image-upload-pipeline.md) · [비동기 이메일](./docs/12_email-async-processing.md) |

@@ -1,6 +1,7 @@
 package com.byeolnight.service.scheduler;
 
 import com.byeolnight.service.PostCleanupScheduler;
+import com.byeolnight.service.admin.SecurityEventService;
 import com.byeolnight.service.crawler.SpaceNewsScheduler;
 import com.byeolnight.service.discussion.DiscussionTopicScheduler;
 import com.byeolnight.service.message.MessageCleanupService;
@@ -15,6 +16,12 @@ import java.time.LocalDateTime;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class SchedulerCronExpressionTest {
+
+    @Test
+    @DisplayName("보안 통계 기록은 매일 한국 시간 3시 20분에 정리한다")
+    void 보안_통계_정리() throws NoSuchMethodException {
+        assertDailySchedule(SecurityEventService.class, "purgeExpired", "Asia/Seoul", 3, 20);
+    }
 
     @Test
     @DisplayName("게시글은 매일 8시에 정리한다")

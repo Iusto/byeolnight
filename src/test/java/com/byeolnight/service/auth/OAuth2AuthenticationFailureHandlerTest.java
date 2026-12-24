@@ -1,5 +1,7 @@
 package com.byeolnight.service.auth;
 
+import com.byeolnight.entity.log.SiteSecurityEvent;
+import com.byeolnight.service.admin.SecurityEventService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -8,15 +10,17 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.*;
 
 @DisplayName("OAuth 인증 실패 리다이렉트")
 class OAuth2AuthenticationFailureHandlerTest {
 
     private OAuth2AuthenticationFailureHandler handler;
+    private final SecurityEventService securityEvents = mock(SecurityEventService.class);
 
     @BeforeEach
     void setUp() {
-        handler = new OAuth2AuthenticationFailureHandler();
+        handler = new OAuth2AuthenticationFailureHandler(securityEvents);
         ReflectionTestUtils.setField(handler, "localFrontendUrl", "http://localhost:5173");
         ReflectionTestUtils.setField(handler, "prodFrontendUrl", "https://byeolnight.com");
     }
@@ -38,6 +42,7 @@ class OAuth2AuthenticationFailureHandlerTest {
                 .isEqualTo("http://localhost:5173/oauth/recover?ticket=one-time-ticket")
                 .doesNotContain("email=")
                 .doesNotContain("provider=");
+        verifyNoInteractions(securityEvents);
     }
 
     @Test
@@ -56,5 +61,6 @@ class OAuth2AuthenticationFailureHandlerTest {
         assertThat(response.getRedirectedUrl())
                 .isEqualTo("https://byeolnight.com/oauth/callback?error=OAUTH_LOGIN_FAILED")
                 .doesNotContain("민감한 내부 오류");
+        verify(securityEvents, only()).record(SiteSecurityEvent.Type.SOCIAL_FAILURE);
     }
 }

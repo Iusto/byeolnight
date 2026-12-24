@@ -4,6 +4,7 @@ import com.byeolnight.dto.user.UserSignUpRequestDto;
 import com.byeolnight.entity.user.User;
 import com.byeolnight.repository.log.AuditSignupLogRepository;
 import com.byeolnight.repository.user.UserRepository;
+import com.byeolnight.repository.admin.MemberUsageRepository;
 import com.byeolnight.service.auth.EmailAuthService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -23,6 +24,18 @@ import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
 class UserAccountServiceTest {
+    @Mock
+    private MemberUsageRepository memberUsageRepository;
+    @Mock
+    private UserQueryService userQueryService;
+
+    @Test
+    void 탈퇴하면_회원별_방문_이력을_삭제한다() {
+        User member = User.builder().id(42L).build();
+        given(userQueryService.findById(42L)).willReturn(member);
+        userAccountService.withdraw(42L, null, "본인 요청");
+        verify(memberUsageRepository).deleteForWithdrawal(42L);
+    }
 
     @Mock
     private UserRepository userRepository;

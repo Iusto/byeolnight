@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import axios from '../lib/axios';
 import { useAuth } from '../contexts/AuthContext';
+import { usePostUsage } from '../hooks/useSiteUsage';
 import { CinemaArticleContent, MarkdownRenderer, NewsArticleContent } from '../components/post';
 import { ClickableNickname, UserIconDisplay } from '../components/user';
 import { CommentList, CommentForm } from '../components/post';
@@ -49,6 +50,7 @@ export default function PostDetail() {
   const [comments, setComments] = useState<Comment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  usePostUsage(!loading && !error && post?.id === Number(id) ? post.id : undefined);
   
   const fetchPost = useCallback(async () => {
     try {
